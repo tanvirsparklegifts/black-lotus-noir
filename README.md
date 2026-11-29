@@ -2,6 +2,15 @@
 
 **An AI-powered interactive noir mystery experience.**
 
+<details>
+<summary>Quick links</summary>
+
+- **Live Demo:** https://black-lotus-noir.onrender.com
+- **Source Repository:** https://github.com/tanvirsparklegifts/black-lotus-noir
+- **Deployment:** Hosted on Render; the live demo may take a short time to wake on the free tier.
+
+</details>
+
 BLACK LOTUS is an independent product initiative under EliteAxis Global. NOIR focuses on investigative storytelling, evidence analysis, character dialogue, and player decisions.
 
 > **Status:** Live early-access prototype. Core deployment and CI are active; account-based cloud saves, full server-authoritative sessions, and production security review are not complete.
