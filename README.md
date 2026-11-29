@@ -4,7 +4,7 @@
 
 BLACK LOTUS is an independent product initiative under EliteAxis Global. NOIR focuses on investigative storytelling, evidence analysis, character dialogue, and player decisions.
 
-> **Status:** Initial runnable application scaffold committed. This is an early development build, not a production release.
+ > **Status:** Live early-access prototype. Core deployment and CI are active; account-based cloud saves, full server-authoritative sessions, and production security review are not complete.
 
 ## Included in this foundation
 
@@ -28,7 +28,7 @@ This repository is dedicated to BLACK LOTUS / NOIR. It is separate from AETHERON
 | API service | Node.js, Express |
 | Narrative adapter | Server-side Gemini API integration |
 | Audio | Gemini TTS proxy |
-| Game state | Client-side prototype state with bounded response values |
+| Game state | Versioned browser-local saves; API validates evidence unlocks and confession gates |
 | Quality | Node test runner and GitHub Actions CI |
 
 ## Local development
