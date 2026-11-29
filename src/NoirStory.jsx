@@ -112,6 +112,7 @@ export default function NoirStory() {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       setError('Live microphone input is not supported in this browser. Open BLACK LOTUS in Chrome or use the text input.');
+      if (handsFree) { liveModeRef.current = false; setIsLiveMode(false); }
       return;
     }
     if (isListening || recognitionRef.current) {
@@ -141,6 +142,7 @@ export default function NoirStory() {
           ? 'Microphone permission was blocked. Allow microphone access for this site in Chrome settings.'
           : `Voice input error: ${event.error || 'please try again'}.`);
         setIsListening(false);
+        if (handsFree) { liveModeRef.current = false; setIsLiveMode(false); }
       };
       recognition.onend = () => {
         recognitionRef.current = null;
@@ -159,6 +161,7 @@ export default function NoirStory() {
     } catch {
       recognitionRef.current = null;
       setIsListening(false);
+      if (handsFree) { liveModeRef.current = false; setIsLiveMode(false); }
       setError('Could not start the microphone. Check Chrome microphone permission and try again.');
     }
   };
