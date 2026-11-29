@@ -433,6 +433,7 @@ export default function NoirStory() {
   };
 
   const resetGame = () => {
+    setCaseStatus('active');
     setGameState('playing');
     setPatience(85);
     setSuspicion(15);
