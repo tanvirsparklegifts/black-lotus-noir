@@ -13,6 +13,8 @@
 - [x] API request-size limit, baseline rate limiting, Helmet security headers, and exact-origin CORS allowlist are present.
 - [x] Evidence identifiers are normalized and client-supplied evidence references are filtered.
 - [x] Two hand-authored fallback cases are available without a paid AI provider.
+- [x] Automated API integration tests cover health, offline case rotation, scripted interrogation, invalid empty history, rejected CORS origins, and malformed JSON in CI.
+- [x] The application displays a browser-local-save disclosure and links to the draft privacy notice and draft terms.
 
 ## Launch blockers — not yet verified or implemented
 
