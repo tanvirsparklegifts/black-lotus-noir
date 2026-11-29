@@ -1,0 +1,132 @@
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+
+let child;
+let baseUrl;
+
+async function freePort() {
+  const server = createServer();
+  await new Promise((resolve, reject) => server.listen(0, '127.0.0.1', resolve).once('error', reject));
+  const port = server.address().port;
+  await new Promise(resolve => server.close(resolve));
+  return port;
+}
+
+before(async () => {
+  const port = await freePort();
+  baseUrl = `http://127.0.0.1:${port}`;
+  child = spawn(process.execPath, ['server/index.js'], {
+    cwd: process.cwd(),
+    env: {
+      ...process.env,
+      PORT: String(port),
+      NODE_ENV: 'production',
+      CLIENT_ORIGIN: 'https://allowed.example',
+      GEMINI_API_KEY: ''
+    },
+    stdio: 'ignore'
+  });
+
+  const deadline = Date.now() + 8000;
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) throw new Error(`API server exited with code ${child.exitCode}`);
+    try {
+      const response = await fetch(`${baseUrl}/api/health`);
+      if (response.ok) return;
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw new Error('API server did not become ready within 8 seconds.');
+});
+
+after(() => {
+  if (child && child.exitCode === null) child.kill('SIGTERM');
+});
+
+test('health endpoint reports scripted mode without a provider key', async () => {
+  const response = await fetch(`${baseUrl}/api/health`);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    status: 'ok',
+    service: 'black-lotus-noir-api',
+    aiConfigured: false
+  });
+});
+
+test('fallback case generation rotates between the two offline cases', async () => {
+  const first = await fetch(`${baseUrl}/api/cases/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({})
+  });
+  assert.equal(first.status, 200);
+  const firstData = await first.json();
+  assert.equal(firstData.mode, 'demo-fallback');
+  assert.ok(firstData.case.id);
+
+  const second = await fetch(`${baseUrl}/api/cases/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ excludeCaseId: firstData.case.id })
+  });
+  assert.equal(second.status, 200);
+  const secondData = await second.json();
+  assert.notEqual(secondData.case.id, firstData.case.id);
+});
+
+test('interrogation rejects an empty detective history', async () => {
+  const response = await fetch(`${baseUrl}/api/interrogate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ history: [] })
+  });
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /detective message/i);
+});
+
+test('scripted interrogation responds with bounded structured output', async () => {
+  const response = await fetch(`${baseUrl}/api/interrogate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      caseData: {
+        title: 'Test Case',
+        suspectName: 'Test Suspect',
+        evidence: [
+          { id: 'e1', name: 'Ledger', description: 'A ledger' },
+          { id: 'e2', name: 'Key', description: 'A key' },
+          { id: 'e3', name: 'Letter', description: 'A letter' }
+        ]
+      },
+      state: { discoveredEvidenceIds: ['e1', 'e2'], presentedEvidenceIds: [] },
+      history: [{ speaker: 'detective', text: 'Where were you?' }]
+    })
+  });
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.mode, 'scripted-fallback');
+  assert.equal(typeof data.response.dialogue, 'string');
+  assert.ok(data.response.dialogue.length > 0);
+  assert.ok(data.response.suggestedChoices.length <= 3);
+});
+
+test('unapproved browser origins receive a safe 403 JSON response', async () => {
+  const response = await fetch(`${baseUrl}/api/health`, {
+    headers: { Origin: 'https://untrusted.example' }
+  });
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: 'Origin is not allowed.' });
+  assert.equal(response.headers.get('access-control-allow-origin'), null);
+});
+
+test('malformed JSON receives a safe 400 JSON response', async () => {
+  const response = await fetch(`${baseUrl}/api/interrogate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{not-json'
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: 'Invalid JSON request body.' });
+});
