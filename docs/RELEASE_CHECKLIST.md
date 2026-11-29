@@ -1,0 +1,38 @@
+# BLACK LOTUS / NOIR — Release Readiness Checklist
+
+**Current release classification:** Early-access prototype.  
+**Rule:** Do not mark the product production-ready until every launch-blocking item below has evidence attached.
+
+## Verified in the current repository / deployment
+
+- [x] GitHub Actions CI completed successfully for the latest code commit.
+- [x] Frontend production build completed successfully.
+- [x] Latest Render deployment reached `live`.
+- [x] Render application logs show the Node server listening on the assigned port.
+- [x] Server-side Gemini integration; no provider key is required for the scripted offline demo.
+- [x] API request-size limit, baseline rate limiting, Helmet security headers, and exact-origin CORS allowlist are present.
+- [x] Evidence identifiers are normalized and client-supplied evidence references are filtered.
+- [x] Two hand-authored fallback cases are available without a paid AI provider.
+
+## Launch blockers — not yet verified or implemented
+
+- [ ] Execute live HTTP smoke tests for the homepage, health endpoint, case generation, interrogation, invalid input, rate limiting, and CORS behavior from an external network.
+- [ ] Run full gameplay QA for both fallback cases: clue unlock, evidence presentation, confession gate, fail state, replay, and browser refresh.
+- [ ] Test mobile and desktop layouts in real browsers and record screenshots / defects.
+- [ ] Verify keyboard navigation, visible focus, screen-reader labels, contrast, and reduced-motion behavior.
+- [ ] Complete server-authoritative session design. Do not trust client-supplied case definitions, discovered clues, patience, suspicion, or progression as authoritative.
+- [ ] Add abuse monitoring and operational alerting appropriate to the expected traffic.
+- [ ] Complete dependency and security review; assess request validation, error disclosure, rate-limit bypass, and denial-of-service risks.
+- [ ] Complete privacy, age eligibility, consumer terms, and jurisdiction review; publish approved notices and a monitored contact.
+- [ ] Add in-product privacy / terms links and a clear local-save disclosure.
+- [ ] Test AI provider failure, quota exhaustion, invalid output, and TTS playback when a server-side provider key is configured.
+- [ ] Confirm backups / recovery only if and when a database or cloud-save service is introduced.
+- [ ] Confirm launch budget, provider limits, and free-tier cold-start behavior.
+
+## Release gates
+
+1. **Prototype:** CI and deployment work; manual QA may be incomplete.
+2. **Public beta:** live smoke tests, core gameplay QA, mobile QA, approved notices, and abuse controls are complete; known limitations are disclosed.
+3. **Production:** server-authoritative state, security review, operational monitoring, privacy/legal review, recovery plan, and release sign-off are complete.
+
+Do not change the README status to beta or production until the corresponding gate has passed.
