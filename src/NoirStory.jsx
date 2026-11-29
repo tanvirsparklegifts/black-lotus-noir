@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { loadGame, saveGame } from './persistence.js';
 import {
   Volume2, VolumeX, Sparkles, BookOpen, FileText, Send, RefreshCw,
-  CheckCircle2, User, Search, Flame, X, ChevronRight, ShieldAlert
+  CheckCircle2, User, Search, Flame, X, ChevronRight, ShieldAlert, Mic, MicOff
 } from 'lucide-react';
 
 const DEFAULT_CASE = {
@@ -69,11 +69,13 @@ export default function NoirStory() {
   const [isGeneratingCase, setIsGeneratingCase] = useState(false);
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isListening, setIsListening] = useState(false);
   const [error, setError] = useState('');
   const audioRef = useRef(null);
   const audioUrlRef = useRef(null);
   const messagesEndRef = useRef(null);
   const requestRef = useRef(null);
+  const recognitionRef = useRef(null);
 
   useEffect(() => {
     saveGame({
@@ -88,12 +90,58 @@ export default function NoirStory() {
 
   useEffect(() => () => {
     requestRef.current?.abort();
+    recognitionRef.current?.stop();
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.src = '';
     }
     if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
   }, []);
+
+  const stopVoiceInput = () => {
+    recognitionRef.current?.stop();
+    recognitionRef.current = null;
+    setIsListening(false);
+  };
+
+  const startVoiceInput = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setError('Voice input is not supported in this browser. Please use Chrome or type your question.');
+      return;
+    }
+    if (isListening) {
+      stopVoiceInput();
+      return;
+    }
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      recognition.onstart = () => setIsListening(true);
+      recognition.onresult = event => {
+        const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+        if (transcript) setCustomInput(previous => previous ? `${previous} ${transcript}` : transcript);
+      };
+      recognition.onerror = event => {
+        setError(event.error === 'not-allowed'
+          ? 'Microphone permission was blocked. Allow microphone access for this site in Chrome settings.'
+          : `Voice input error: ${event.error || 'please try again'}.`);
+        setIsListening(false);
+      };
+      recognition.onend = () => {
+        recognitionRef.current = null;
+        setIsListening(false);
+      };
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch {
+      setIsListening(false);
+      setError('Could not start the microphone. Check Chrome microphone permission and try again.');
+    }
+  };
 
   const stopAudio = () => {
     if (audioRef.current) audioRef.current.pause();
@@ -390,6 +438,14 @@ export default function NoirStory() {
           {gameState === 'playing' ? (
             <form className="composer" onSubmit={event => { event.preventDefault(); handleDetectiveTurn(customInput); }}>
               <input value={customInput} onChange={event => setCustomInput(event.target.value)} disabled={isLoading} placeholder={selectedEvidence ? 'Question the suspect about this evidence…' : 'Type your question or statement…'} />
+              <button
+                className="icon-button"
+                type="button"
+                title={isListening ? 'Stop voice input' : 'Speak your question'}
+                aria-label={isListening ? 'Stop voice input' : 'Speak your question'}
+                onClick={startVoiceInput}
+                disabled={isLoading}
+              >{isListening ? <MicOff size={17} /> : <Mic size={17} />}</button>
               <button className="gold-button" type="submit" disabled={isLoading || !customInput.trim()}><Send size={15} /> Ask</button>
             </form>
           ) : (
