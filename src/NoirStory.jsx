@@ -285,8 +285,9 @@ export default function NoirStory() {
           <div className="brand">
             <span className="brand-icon"><Search size={18} /></span>
             <div>
+              <div className="brand-kicker">BLACK LOTUS <span>· NOIR INVESTIGATIONS</span></div>
               <h1>{currentCase.title}</h1>
-              <p>Suspect: <strong>{currentCase.suspectName}</strong></p>
+              <p>CASE FILE <strong>{currentCase.id}</strong> <span className="brand-separator">/</span> SUSPECT <strong>{currentCase.suspectName}</strong></p>
             </div>
           </div>
           <div className="meters">
@@ -301,9 +302,21 @@ export default function NoirStory() {
         </header>
 
         <div className="portrait">
+          <div className="portrait-grain" />
+          <div className="portrait-light" />
           <div className="portrait-glow" />
+          <div className="portrait-stamp">PERSON OF INTEREST <span>NO. 014</span></div>
           <div className="avatar"><User size={70} /></div>
-          <div className="mood">● Mood: <b>{emotionalState}</b>{isSpeaking && <span className="speaking"> · VOICE ACTIVE</span>}</div>
+          <div className="portrait-caption">
+            <strong>{currentCase.suspectName}</strong>
+            <span>{currentCase.suspectTitle || 'Person of interest'}</span>
+          </div>
+          <div className="mood">● MOOD <b>{emotionalState}</b>{isSpeaking && <span className="speaking"> · VOICE ACTIVE</span>}</div>
+        </div>
+        <div className="case-strip">
+          <div><span>LOCATION / YEAR</span><strong>{currentCase.setting}</strong></div>
+          <div className="case-progress"><span>CASE EVIDENCE</span><strong>{discoveredEvidenceIds.length} <i>/</i> {evidenceList.length} DISCOVERED</strong><div className="progress-track"><i style={{ width: `${evidenceList.length ? (discoveredEvidenceIds.length / evidenceList.length) * 100 : 0}%` }} /></div></div>
+          <button className="case-file-link" onClick={() => setIsNotebookOpen(true)}><BookOpen size={14} /> OPEN DOSSIER</button>
         </div>
 
         <div className="conversation">
