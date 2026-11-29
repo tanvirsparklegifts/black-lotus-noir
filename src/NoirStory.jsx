@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { loadGame, saveGame } from './persistence.js';
 import {
   Volume2, VolumeX, Sparkles, BookOpen, FileText, Send, RefreshCw,
   CheckCircle2, User, Search, Flame, X, ChevronRight, ShieldAlert
@@ -45,19 +46,22 @@ function clamp(value, min, max) {
 }
 
 export default function NoirStory() {
-  const [currentCase, setCurrentCase] = useState(DEFAULT_CASE);
-  const [gameState, setGameState] = useState('playing');
-  const [patience, setPatience] = useState(85);
-  const [suspicion, setSuspicion] = useState(15);
-  const [emotionalState, setEmotionalState] = useState('Smug');
-  const [history, setHistory] = useState([
+  const savedGame = useRef(loadGame()).current;
+  const [currentCase, setCurrentCase] = useState(savedGame?.currentCase || DEFAULT_CASE);
+  const [gameState, setGameState] = useState(savedGame?.gameState || 'playing');
+  const [patience, setPatience] = useState(savedGame?.patience ?? 85);
+  const [suspicion, setSuspicion] = useState(savedGame?.suspicion ?? 15);
+  const [emotionalState, setEmotionalState] = useState(savedGame?.emotionalState || 'Smug');
+  const [history, setHistory] = useState(savedGame?.history || [
     { speaker: 'narrator', text: DEFAULT_CASE.initialDialogue },
     { speaker: 'suspect', text: DEFAULT_CASE.initialResponse, action: 'Takes a slow, measured puff from his pipe holder.' }
   ]);
   const [customInput, setCustomInput] = useState('');
-  const [suggestedChoices, setSuggestedChoices] = useState(INITIAL_CHOICES);
-  const [evidenceList, setEvidenceList] = useState(DEFAULT_CASE.evidence);
-  const [discoveredClues, setDiscoveredClues] = useState([]);
+  const [suggestedChoices, setSuggestedChoices] = useState(savedGame?.suggestedChoices || INITIAL_CHOICES);
+  const [evidenceList, setEvidenceList] = useState(savedGame?.evidenceList || DEFAULT_CASE.evidence);
+  const [discoveredClues, setDiscoveredClues] = useState(savedGame?.discoveredClues || []);
+  const [discoveredEvidenceIds, setDiscoveredEvidenceIds] = useState(savedGame?.discoveredEvidenceIds || DEFAULT_CASE.evidence.filter(item => item.discovered).map(item => item.id));
+  const [presentedEvidenceIds, setPresentedEvidenceIds] = useState(savedGame?.presentedEvidenceIds || []);
   const [selectedEvidence, setSelectedEvidence] = useState(null);
   const [isNotebookOpen, setIsNotebookOpen] = useState(false);
   const [isGeneratorOpen, setIsGeneratorOpen] = useState(false);
@@ -70,6 +74,13 @@ export default function NoirStory() {
   const audioUrlRef = useRef(null);
   const messagesEndRef = useRef(null);
   const requestRef = useRef(null);
+
+  useEffect(() => {
+    saveGame({
+      currentCase, gameState, patience, suspicion, emotionalState, history,
+      suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds
+    });
+  }, [currentCase, gameState, patience, suspicion, emotionalState, history, suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -131,11 +142,15 @@ export default function NoirStory() {
     };
     setCurrentCase(normalized);
     setEvidenceList(safeEvidence);
+    setDiscoveredEvidenceIds(safeEvidence.filter(item => item.discovered).map(item => item.id));
+    setPresentedEvidenceIds([]);
     setPatience(85);
     setSuspicion(15);
     setEmotionalState('Smug');
     setGameState('playing');
     setDiscoveredClues([]);
+    setDiscoveredEvidenceIds(evidenceList.slice(0, 2).map(item => item.id));
+    setPresentedEvidenceIds([]);
     setHistory([
       { speaker: 'narrator', text: normalized.initialDialogue },
       { speaker: 'suspect', text: normalized.initialResponse, action: 'Looks you up and down coolly.' }
@@ -173,11 +188,21 @@ export default function NoirStory() {
           secretTruth: currentCase.secretTruth,
           evidence: evidenceList
         },
-        state: { patience, suspicion, discoveredClues },
+        state: {
+          patience, suspicion, discoveredClues,
+          discoveredEvidenceIds,
+          presentedEvidenceIds: evidence ? [...new Set([...presentedEvidenceIds, evidence.id])] : presentedEvidenceIds
+        },
         history: updatedHistory
       }, controller.signal);
 
       const response = result.response;
+      if (evidence) setPresentedEvidenceIds(prev => prev.includes(evidence.id) ? prev : [...prev, evidence.id]);
+      if (result.newlyUnlockedEvidence?.id) {
+        const unlocked = result.newlyUnlockedEvidence;
+        setDiscoveredEvidenceIds(prev => prev.includes(unlocked.id) ? prev : [...prev, unlocked.id]);
+        setEvidenceList(prev => prev.map(item => item.id === unlocked.id ? { ...item, discovered: true } : item));
+      }
       const nextPatience = clamp(patience + clamp(response.patienceDelta, -20, 10), 0, 100);
       const nextSuspicion = clamp(suspicion + clamp(response.suspicionDelta, -10, 25), 0, 100);
       setPatience(nextPatience);
@@ -319,10 +344,14 @@ export default function NoirStory() {
           <div className="drawer-head"><h2><BookOpen size={18} /> CASE FILE</h2><button onClick={() => setIsNotebookOpen(false)}><X /></button></div>
           <div className="dossier"><b>BACKGROUND DOSSIER</b><p>{currentCase.background}</p></div>
           <h3>AVAILABLE EVIDENCE</h3>
-          {evidenceList.map(item => <article className="evidence" key={item.id}>
-            <b>{item.name}</b><p>{item.description}</p>
-            <button onClick={() => { setSelectedEvidence(item); setIsNotebookOpen(false); }}>Present evidence</button>
-          </article>)}
+          {evidenceList.map(item => {
+            const isDiscovered = discoveredEvidenceIds.includes(item.id);
+            return <article className={`evidence ${isDiscovered ? '' : 'locked'}`} key={item.id}>
+              <b>{isDiscovered ? item.name : 'Undisclosed evidence'}</b>
+              <p>{isDiscovered ? item.description : 'This evidence is locked. Question the suspect and connect the known evidence to uncover it.'}</p>
+              {isDiscovered && <button onClick={() => { setSelectedEvidence(item); setIsNotebookOpen(false); }}>Present evidence</button>}
+            </article>;
+          })}
           <h3>INTERROGATION DISCOVERIES</h3>
           {discoveredClues.length ? discoveredClues.map((clue, i) => <p className="discovered" key={i}>✦ {clue}</p>) : <p className="muted">No secret clues disclosed yet.</p>}
         </aside>
