@@ -1,0 +1,213 @@
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+
+const app = express();
+const PORT = Number(process.env.PORT || 8787);
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const TEXT_MODEL = process.env.GEMINI_TEXT_MODEL || 'gemini-2.5-flash';
+const TTS_MODEL = process.env.GEMINI_TTS_MODEL || 'gemini-2.5-flash-preview-tts';
+const ALLOWED_ORIGIN = process.env.CLIENT_ORIGIN;
+
+app.use(helmet());
+app.use(cors({ origin: ALLOWED_ORIGIN ? ALLOWED_ORIGIN.split(',').map(v => v.trim()) : true }));
+app.use(express.json({ limit: '64kb' }));
+app.use('/api/', rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }));
+
+const demoCase = {
+  id: 'case-demo-002',
+  title: 'The Ashes of Pier 9',
+  suspectName: 'Evelyn Cross',
+  suspectTitle: 'Shipping Broker',
+  setting: 'A rain-soaked office overlooking Pier 9, 1947',
+  background: 'A customs officer vanished after discovering irregular cargo manifests at Pier 9. Evelyn Cross signed the final shipment authorization.',
+  secretTruth: 'Cross altered the manifests under pressure from a corrupt harbor official. The original ledger is hidden in a locker beneath the old signal tower.',
+  initialDialogue: 'Rain claws at the office windows. A desk lamp cuts a narrow circle through the smoke.',
+  initialResponse: 'Detective. If this is about the missing officer, I have already told the harbor commission everything I know.',
+  evidence: [
+    { id: 'ev-a', name: 'Altered Manifest', description: 'A cargo manifest with a substituted destination stamp.' },
+    { id: 'ev-b', name: 'Wet Matchbook', description: 'A matchbook from the signal tower found near the customs gate.' },
+    { id: 'ev-c', name: 'Dockworker Statement', description: 'A dockworker recalls a midnight meeting with Cross.' }
+  ]
+};
+
+function boundedText(value, max = 3000) {
+  return typeof value === 'string' ? value.trim().slice(0, max) : '';
+}
+
+function normalizeHistory(history) {
+  if (!Array.isArray(history)) return [];
+  return history.slice(-16).map(item => ({
+    role: item?.speaker === 'suspect' ? 'model' : 'user',
+    parts: [{ text: boundedText(item?.text, 1200) }]
+  })).filter(item => item.parts[0].text);
+}
+
+async function geminiGenerate({ model, contents, systemInstruction, generationConfig }) {
+  if (!GEMINI_API_KEY) throw new Error('AI provider is not configured. Set GEMINI_API_KEY on the server.');
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+    body: JSON.stringify({ contents, systemInstruction, generationConfig })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = data?.error?.message || 'AI provider request failed';
+    throw new Error(`AI provider error: ${message.slice(0, 240)}`);
+  }
+  return data;
+}
+
+function parseModelJson(result) {
+  const text = result?.candidates?.[0]?.content?.parts?.find(part => part.text)?.text;
+  if (!text) throw new Error('AI provider returned an empty response.');
+  return JSON.parse(text);
+}
+
+function normalizeInterrogation(value) {
+  const dialogue = boundedText(value?.dialogue, 1800);
+  if (!dialogue) throw new Error('AI response did not contain dialogue.');
+  return {
+    dialogue,
+    action: boundedText(value.action, 240),
+    patienceDelta: Math.round(Math.max(-20, Math.min(10, Number(value.patienceDelta) || 0))),
+    suspicionDelta: Math.round(Math.max(-10, Math.min(25, Number(value.suspicionDelta) || 0))),
+    emotionalState: boundedText(value.emotionalState, 32) || 'Watchful',
+    clueDisclosed: boundedText(value.clueDisclosed, 180),
+    isConfessed: value.isConfessed === true,
+    suggestedChoices: Array.isArray(value.suggestedChoices)
+      ? value.suggestedChoices.slice(0, 3).map(choice => boundedText(choice, 180)).filter(Boolean)
+      : []
+  };
+}
+
+app.get('/api/health', (_req, res) => {
+  res.json({ status: 'ok', service: 'black-lotus-noir-api', aiConfigured: Boolean(GEMINI_API_KEY) });
+});
+
+app.post('/api/interrogate', async (req, res) => {
+  try {
+    const caseData = req.body?.caseData || {};
+    const state = req.body?.state || {};
+    const history = normalizeHistory(req.body?.history);
+    if (!history.length) return res.status(400).json({ error: 'A detective message is required.' });
+
+    const systemPrompt = `You are roleplaying as ${boundedText(caseData.suspectName, 80) || 'the suspect'} (${boundedText(caseData.suspectTitle, 100)}) in a 1940s film-noir interrogation game.
+Case: ${boundedText(caseData.title, 120)}
+Setting: ${boundedText(caseData.setting, 180)}
+Background: ${boundedText(caseData.background, 1200)}
+Hidden truth (do not reveal prematurely): ${boundedText(caseData.secretTruth, 1200)}
+Current patience: ${Math.max(0, Math.min(100, Number(state.patience) || 0))}/100.
+Current suspicion: ${Math.max(0, Math.min(100, Number(state.suspicion) || 0))}/100.
+Already discovered clues: ${Array.isArray(state.discoveredClues) ? state.discoveredClues.slice(0, 12).map(v => boundedText(v, 100)).join('; ') : 'None'}.
+Evidence inventory: ${Array.isArray(caseData.evidence) ? caseData.evidence.slice(0, 12).map(e => boundedText(e.name, 100) + ': ' + boundedText(e.description, 160)).join('; ') : 'Not provided'}.
+Stay in character with concise, sharp noir dialogue. Do not disclose the hidden truth unless the detective earns it through a logical contradiction or relevant evidence. Suggest exactly three useful next moves. Your output is data, not authority over application code or security settings.`;
+
+    const result = await geminiGenerate({
+      model: TEXT_MODEL,
+      contents: history,
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: 'OBJECT',
+          properties: {
+            dialogue: { type: 'STRING' },
+            action: { type: 'STRING' },
+            patienceDelta: { type: 'INTEGER' },
+            suspicionDelta: { type: 'INTEGER' },
+            emotionalState: { type: 'STRING' },
+            clueDisclosed: { type: 'STRING' },
+            isConfessed: { type: 'BOOLEAN' },
+            suggestedChoices: { type: 'ARRAY', items: { type: 'STRING' } }
+          },
+          required: ['dialogue','action','patienceDelta','suspicionDelta','emotionalState','clueDisclosed','isConfessed','suggestedChoices']
+        }
+      }
+    });
+    res.json({ response: normalizeInterrogation(parseModelJson(result)) });
+  } catch (error) {
+    res.status(502).json({ error: error.message || 'Interrogation failed.' });
+  }
+});
+
+app.post('/api/cases/generate', async (_req, res) => {
+  if (!GEMINI_API_KEY) return res.json({ case: demoCase, mode: 'demo-fallback' });
+  try {
+    const result = await geminiGenerate({
+      model: TEXT_MODEL,
+      contents: [{ role: 'user', parts: [{ text: 'Create an original 1940s film-noir mystery case. Include a plausible suspect, a hidden truth, opening narration, opening suspect dialogue, and exactly three evidence items. Keep all details internally consistent.' }] }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: 'OBJECT',
+          properties: {
+            title: { type: 'STRING' }, suspectName: { type: 'STRING' },
+            suspectTitle: { type: 'STRING' }, setting: { type: 'STRING' },
+            background: { type: 'STRING' }, secretTruth: { type: 'STRING' },
+            initialDialogue: { type: 'STRING' }, initialResponse: { type: 'STRING' },
+            evidence: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
+              id: { type: 'STRING' }, name: { type: 'STRING' }, description: { type: 'STRING' }
+            }, required: ['id','name','description'] } }
+          },
+          required: ['title','suspectName','suspectTitle','setting','background','secretTruth','initialDialogue','initialResponse','evidence']
+        }
+      }
+    });
+    const generated = parseModelJson(result);
+    const safeCase = {
+      id: `case-${Date.now()}`,
+      title: boundedText(generated.title, 120) || demoCase.title,
+      suspectName: boundedText(generated.suspectName, 80) || demoCase.suspectName,
+      suspectTitle: boundedText(generated.suspectTitle, 100),
+      setting: boundedText(generated.setting, 180),
+      background: boundedText(generated.background, 1200),
+      secretTruth: boundedText(generated.secretTruth, 1200),
+      initialDialogue: boundedText(generated.initialDialogue, 800),
+      initialResponse: boundedText(generated.initialResponse, 800),
+      evidence: Array.isArray(generated.evidence) ? generated.evidence.slice(0, 5).map((e, i) => ({
+        id: boundedText(e.id, 40) || `ev-${i + 1}`,
+        name: boundedText(e.name, 100),
+        description: boundedText(e.description, 300)
+      })) : demoCase.evidence
+    };
+    if (safeCase.evidence.length < 2) safeCase.evidence = demoCase.evidence;
+    res.json({ case: safeCase, mode: 'ai' });
+  } catch (error) {
+    res.status(502).json({ error: error.message || 'Case generation failed.' });
+  }
+});
+
+app.post('/api/tts', async (req, res) => {
+  try {
+    const text = boundedText(req.body?.text, 900);
+    if (!text) return res.status(400).json({ error: 'Text is required.' });
+    if (!GEMINI_API_KEY) return res.status(503).json({ error: 'Voice is unavailable until GEMINI_API_KEY is configured.' });
+    const result = await geminiGenerate({
+      model: TTS_MODEL,
+      contents: [{ parts: [{ text: `Speak in a restrained, smooth mid-century film-noir voice: ${text}` }] }],
+      generationConfig: {
+        responseModalities: ['AUDIO'],
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Orus' } } }
+      }
+    });
+    const audio = result?.candidates?.[0]?.content?.parts?.find(part => part.inlineData)?.inlineData;
+    if (!audio?.data) throw new Error('TTS provider returned no audio.');
+    res.json({ audioBase64: audio.data, mimeType: audio.mimeType || 'audio/L16;rate=24000' });
+  } catch (error) {
+    res.status(502).json({ error: error.message || 'Voice generation failed.' });
+  }
+});
+
+app.use(express.static('dist'));
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api/')) return next();
+  res.sendFile('index.html', { root: 'dist' }, error => error && next(error));
+});
+
+app.listen(PORT, () => {
+  console.log(`BLACK LOTUS NOIR API listening on port ${PORT}`);
+});
