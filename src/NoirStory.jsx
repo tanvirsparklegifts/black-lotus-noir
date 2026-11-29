@@ -55,7 +55,7 @@ export default function NoirStory() {
   const [isConversationOpen, setIsConversationOpen] = useState(false);
   const [isSuggestionsOpen, setIsSuggestionsOpen] = useState(false);
   const [evidenceFilter, setEvidenceFilter] = useState('all');
-  const [archiveSearch, setArchiveSearch] = useState('');
+  const [archiveFilter, setArchiveFilter] = useState('all');
   const [caseStatus, setCaseStatus] = useState(savedGame?.caseStatus || 'active');
   const [currentCase, setCurrentCase] = useState(savedGame?.currentCase || DEFAULT_CASE);
   const [gameState, setGameState] = useState(savedGame?.gameState || 'playing');
@@ -629,9 +629,9 @@ export default function NoirStory() {
         <aside className="drawer archive-drawer" onClick={event => event.stopPropagation()}>
           <div className="drawer-head"><h2><Archive size={18} /> CASE ARCHIVE</h2><button onClick={() => setIsArchiveOpen(false)}><X /></button></div>
           <p className="muted">Saved on this browser · Up to 40 case files</p>
-          <div className="archive-search"><Search size={16} /><input value={archiveSearch} onChange={event => setArchiveSearch(event.target.value)} placeholder="Search cases, suspects, conversations, evidence…" /></div>
+          <div className="archive-filters">{[['all','All cases'],['active','Active'],['closed','Completed']].map(([key,label]) => <button key={key} className={archiveFilter === key ? 'active' : ''} onClick={() => setArchiveFilter(key)}>{label}</button>)}</div>
           <div className="archive-list">
-            {archiveItems.filter(item => { const q = archiveSearch.trim().toLowerCase(); return !q || [item.title,item.suspectName,item.id,...(item.history || []).map(row => row.text),...(item.evidenceList || []).map(row => `${row.name} ${row.description}`),...(item.discoveredClues || [])].join(' ').toLowerCase().includes(q); }).map(item => {
+            {archiveItems.filter(item => archiveFilter === 'all' || (archiveFilter === 'closed' ? item.caseStatus === 'closed' : item.caseStatus !== 'closed')).map(item => {
               const closed = item.caseStatus === 'closed';
               const ended = item.gameState === 'fail';
               const finished = item.gameState === 'success';
@@ -644,7 +644,7 @@ export default function NoirStory() {
               </article>;
             })}
             {!archiveItems.length && <p className="muted">No saved cases yet. Your current investigation will appear here automatically.</p>}
-            {archiveItems.length > 0 && !archiveItems.some(item => { const q=archiveSearch.trim().toLowerCase(); return !q || [item.title,item.suspectName,item.id,...(item.history||[]).map(row=>row.text),...(item.evidenceList||[]).map(row=>`${row.name} ${row.description}`),...(item.discoveredClues||[])].join(' ').toLowerCase().includes(q); }) && <p className="muted">No cases match that search.</p>}
+            {archiveItems.length > 0 && !archiveItems.some(item => archiveFilter === 'all' || (archiveFilter === 'closed' ? item.caseStatus === 'closed' : item.caseStatus !== 'closed')) && <p className="muted">No cases in this section yet.</p>}
           </div>
         </aside>
       </div>}
