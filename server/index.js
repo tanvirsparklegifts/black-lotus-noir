@@ -160,7 +160,7 @@ app.post('/api/interrogate', async (req, res) => {
           ? `${boundedText(caseData.suspectName, 80) || 'The suspect'} studies the evidence, then their composure slips. “There is something else you should know about ${newlyUnlocked.name}. I was hoping you would never find it.”`
           : wantsConfession && canConfess(true, evidence, discoveredIds, null)
             ? 'The suspect lowers their eyes. “All right, Detective. I will tell you everything.”'
-            : 'The suspect folds their hands. “You have not given me a reason to change my story, Detective. Show me something that connects me to the shipment.”',
+            : 'The suspect folds their hands. “You have not given me a reason to change my story, Detective. Show me evidence that ties me to this case.”',
         action: newlyUnlocked ? 'Their fingers tighten around the edge of the desk.' : 'They avoid your gaze for a moment.',
         patienceDelta: -2,
         suspicionDelta: 3,
@@ -168,8 +168,8 @@ app.post('/api/interrogate', async (req, res) => {
         clueDisclosed: newlyUnlocked?.name || '',
         isConfessed: wantsConfession && canConfess(true, evidence, discoveredIds, newlyUnlocked?.id),
         suggestedChoices: [
-          'Press him on the newly revealed evidence.',
-          'Ask who else had access to the shipment records.',
+          'Press the suspect on the newly revealed evidence.',
+          'Ask who else had access to the case records.',
           'Demand the complete truth.'
         ]
       });
