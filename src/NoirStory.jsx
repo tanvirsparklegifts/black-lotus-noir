@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { loadGame, saveGame } from './persistence.js';
+import { loadGame, saveGame, loadArchive, upsertArchive } from './persistence.js';
 import {
   Volume2, VolumeX, Sparkles, BookOpen, FileText, Send, RefreshCw,
-  CheckCircle2, User, Search, Flame, X, ChevronRight, ShieldAlert, Mic, MicOff
+  CheckCircle2, User, Search, Flame, X, ChevronRight, ShieldAlert, Mic, MicOff, Archive, Clock, RotateCcw
 } from 'lucide-react';
 
 const DEFAULT_CASE = {
@@ -47,6 +47,10 @@ function clamp(value, min, max) {
 
 export default function NoirStory() {
   const savedGame = useRef(loadGame()).current;
+  const [archiveItems, setArchiveItems] = useState(() => loadArchive());
+  const [isArchiveOpen, setIsArchiveOpen] = useState(false);
+  const [archiveSearch, setArchiveSearch] = useState('');
+  const [caseStatus, setCaseStatus] = useState(savedGame?.caseStatus || 'active');
   const [currentCase, setCurrentCase] = useState(savedGame?.currentCase || DEFAULT_CASE);
   const [gameState, setGameState] = useState(savedGame?.gameState || 'playing');
   const [patience, setPatience] = useState(savedGame?.patience ?? 85);
@@ -84,9 +88,12 @@ export default function NoirStory() {
   useEffect(() => {
     saveGame({
       currentCase, gameState, patience, suspicion, emotionalState, history,
-      suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds
+      suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus
     });
-  }, [currentCase, gameState, patience, suspicion, emotionalState, history, suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds]);
+    const snapshot = { id: currentCase.id, title: currentCase.title, suspectName: currentCase.suspectName, currentCase, gameState, patience, suspicion, emotionalState, history, suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus, updatedAt: new Date().toISOString() };
+    upsertArchive(snapshot);
+    setArchiveItems(loadArchive());
+  }, [currentCase, gameState, patience, suspicion, emotionalState, history, suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -267,6 +274,7 @@ export default function NoirStory() {
       evidence: safeEvidence
     };
     setCurrentCase(normalized);
+    setCaseStatus('active');
     setEvidenceList(safeEvidence);
     setDiscoveredEvidenceIds(safeEvidence.filter(item => item.discovered).map(item => item.id));
     setPresentedEvidenceIds([]);
@@ -380,7 +388,37 @@ export default function NoirStory() {
 
   handleDetectiveTurnRef.current = handleDetectiveTurn;
 
+  const persistCurrentCase = () => {
+    const snapshot = { id: currentCase.id, title: currentCase.title, suspectName: currentCase.suspectName, currentCase, gameState, patience, suspicion, emotionalState, history, suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus, updatedAt: new Date().toISOString() };
+    upsertArchive(snapshot);
+    setArchiveItems(loadArchive());
+  };
+
+  const resumeArchivedCase = (item) => {
+    setCurrentCase(item.currentCase);
+    setGameState(item.gameState || 'playing');
+    setPatience(item.patience ?? 85);
+    setSuspicion(item.suspicion ?? 15);
+    setEmotionalState(item.emotionalState || 'Watchful');
+    setHistory(item.history || []);
+    setSuggestedChoices(item.suggestedChoices || INITIAL_CHOICES);
+    setEvidenceList(item.evidenceList || item.currentCase.evidence || []);
+    setDiscoveredClues(item.discoveredClues || []);
+    setDiscoveredEvidenceIds(item.discoveredEvidenceIds || []);
+    setPresentedEvidenceIds(item.presentedEvidenceIds || []);
+    setCaseStatus(item.caseStatus || 'active');
+    setSelectedEvidence(null);
+    setIsArchiveOpen(false);
+    setError('');
+  };
+
+  const finishCurrentCase = () => {
+    setCaseStatus('closed');
+    setIsArchiveOpen(false);
+  };
+
   const generateNewCase = async () => {
+    persistCurrentCase();
     setIsGeneratingCase(true);
     setError('');
     try {
@@ -430,6 +468,7 @@ export default function NoirStory() {
               {audioEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
             </button>
             <button className="icon-button" title="Case notebook" onClick={() => setIsNotebookOpen(true)}><BookOpen size={17} /></button>
+            <button className="icon-button" title="Search and resume previous cases" onClick={() => { setArchiveItems(loadArchive()); setIsArchiveOpen(true); }}><Archive size={17} /></button>
             <button className="gold-button small" onClick={() => setIsGeneratorOpen(true)}><Sparkles size={15} /> New Case</button>
           </div>
         </header>
@@ -517,7 +556,7 @@ export default function NoirStory() {
             </form>
           ) : (
             <section className={`case-completion ${gameState}`} aria-live="polite">
-              <div className="completion-eyebrow">{gameState === 'success' ? 'CASE CLOSED · JUSTICE SERVED' : 'CASE FILE · INCONCLUSIVE'}</div>
+              <div className="completion-eyebrow">{caseStatus === 'closed' ? 'CASE FINISHED · ARCHIVED' : gameState === 'success' ? 'CONFESSION SECURED · CASE STILL OPEN' : 'INTERROGATION ENDED · CASE STILL OPEN'}</div>
               <div className="completion-heading">
                 <span className="completion-seal">{gameState === 'success' ? <CheckCircle2 size={25} /> : <ShieldAlert size={25} />}</span>
                 <div><h2>{gameState === 'success' ? 'CONFESSION SECURED' : 'THE TRAIL GOES COLD'}</h2><p>{gameState === 'success' ? `${currentCase.suspectName} finally gave up the truth.` : 'The suspect has shut down the interrogation. Review the file and try a different line of questioning.'}</p></div>
@@ -530,12 +569,37 @@ export default function NoirStory() {
               <div className="completion-verdict"><span>FINAL DOSSIER</span><p>{gameState === 'success' ? currentCase.secretTruth : `The case concerning ${currentCase.suspectName} remains unresolved. Your collected evidence is preserved in this browser session.`}</p></div>
               <div className="completion-actions">
                 <button className="case-file-link" onClick={() => setIsNotebookOpen(true)}><BookOpen size={14} /> REVIEW EVIDENCE</button>
-                <button className="gold-button" onClick={resetGame}><RefreshCw size={14} /> REPLAY CASE</button>
+                {caseStatus !== 'closed' && <button className="gold-button" onClick={finishCurrentCase}><CheckCircle2 size={14} /> FINISH CASE</button>}
+                <button className="case-file-link" onClick={resetGame}><RefreshCw size={14} /> REPLAY CASE</button>
               </div>
             </section>
           )}
         </footer>
       </section>
+
+      {isArchiveOpen && <div className="overlay" onClick={() => setIsArchiveOpen(false)}>
+        <aside className="drawer archive-drawer" onClick={event => event.stopPropagation()}>
+          <div className="drawer-head"><h2><Archive size={18} /> CASE ARCHIVE</h2><button onClick={() => setIsArchiveOpen(false)}><X /></button></div>
+          <p className="muted">Saved on this browser · Up to 40 case files</p>
+          <div className="archive-search"><Search size={16} /><input value={archiveSearch} onChange={event => setArchiveSearch(event.target.value)} placeholder="Search cases, suspects, conversations, evidence…" /></div>
+          <div className="archive-list">
+            {archiveItems.filter(item => { const q = archiveSearch.trim().toLowerCase(); return !q || [item.title,item.suspectName,item.id,...(item.history || []).map(row => row.text),...(item.evidenceList || []).map(row => `${row.name} ${row.description}`),...(item.discoveredClues || [])].join(' ').toLowerCase().includes(q); }).map(item => {
+              const closed = item.caseStatus === 'closed';
+              const ended = item.gameState === 'fail';
+              const finished = item.gameState === 'success';
+              const label = closed ? 'CASE FINISHED' : ended ? 'INTERROGATION ENDED · OPEN' : finished ? 'CONFESSION · OPEN' : 'ACTIVE INVESTIGATION';
+              return <article className="archive-card" key={item.id}>
+                <div className="archive-card-top"><span>{label}</span><small><Clock size={11} /> {item.updatedAt ? new Date(item.updatedAt).toLocaleString() : 'Saved'}</small></div>
+                <h3>{item.title || 'Untitled case'}</h3><p>Suspect: <b>{item.suspectName || 'Unknown'}</b></p>
+                <p className="archive-preview">{(item.history || []).filter(row => row.speaker === 'detective').slice(-1)[0]?.text || 'No questions recorded yet.'}</p>
+                <div className="archive-card-actions"><button className="gold-button small" onClick={() => resumeArchivedCase(item)}><RotateCcw size={13} /> RESUME</button>{!closed && <button className="case-file-link" onClick={() => { resumeArchivedCase(item); setCaseStatus('closed'); }}>FINISH FILE</button>}</div>
+              </article>;
+            })}
+            {!archiveItems.length && <p className="muted">No saved cases yet. Your current investigation will appear here automatically.</p>}
+            {archiveItems.length > 0 && !archiveItems.some(item => { const q=archiveSearch.trim().toLowerCase(); return !q || [item.title,item.suspectName,item.id,...(item.history||[]).map(row=>row.text),...(item.evidenceList||[]).map(row=>`${row.name} ${row.description}`),...(item.discoveredClues||[])].join(' ').toLowerCase().includes(q); }) && <p className="muted">No cases match that search.</p>}
+          </div>
+        </aside>
+      </div>}
 
       <footer className="creator-credit" aria-label="Creator credits">
         <span className="creator-mark">BL</span>
