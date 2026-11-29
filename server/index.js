@@ -14,6 +14,24 @@ const ALLOWED_ORIGIN = process.env.CLIENT_ORIGIN;
 
 app.use(helmet());
 const allowedOrigins = ALLOWED_ORIGIN ? ALLOWED_ORIGIN.split(',').map(v => v.trim()).filter(Boolean) : [];
+// Same-origin browser requests do not need CORS headers. Recognize them explicitly
+// so a missing CLIENT_ORIGIN cannot accidentally break the single-origin Render app.
+app.use((req, res, next) => {
+  const origin = req.get('origin');
+  if (!origin) return next();
+  try {
+    const parsedOrigin = new URL(origin);
+    const requestHost = req.get('host');
+    const forwardedProto = req.get('x-forwarded-proto')?.split(',')[0]?.trim();
+    const requestProto = forwardedProto || req.protocol;
+    if (parsedOrigin.host === requestHost && parsedOrigin.protocol === `${requestProto}:`) {
+      return next();
+    }
+  } catch {
+    // Invalid Origin values are rejected by the allowlist middleware below.
+  }
+  next();
+});
 app.use(cors({
   origin(origin, callback) {
     if (!origin) return callback(null, true);
