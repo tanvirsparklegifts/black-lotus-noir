@@ -149,7 +149,7 @@ export default function NoirStory() {
     setEmotionalState('Smug');
     setGameState('playing');
     setDiscoveredClues([]);
-    setDiscoveredEvidenceIds(evidenceList.slice(0, 2).map(item => item.id));
+    setDiscoveredEvidenceIds(safeEvidence.filter(item => item.discovered).map(item => item.id));
     setPresentedEvidenceIds([]);
     setHistory([
       { speaker: 'narrator', text: normalized.initialDialogue },
@@ -267,6 +267,8 @@ export default function NoirStory() {
     setSuspicion(15);
     setEmotionalState('Smug');
     setDiscoveredClues([]);
+    setDiscoveredEvidenceIds(evidenceList.slice(0, 2).map(item => item.id));
+    setPresentedEvidenceIds([]);
     setSelectedEvidence(null);
     setHistory([
       { speaker: 'narrator', text: currentCase.initialDialogue },
