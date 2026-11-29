@@ -64,3 +64,74 @@
 .creator-copy strong{color:#d7b578;font-weight:600}
 .creator-copy small{font:9px 'DM Sans',sans-serif;letter-spacing:.03em;color:#796d5d}
 @media(max-width:380px){.creator-credit{padding:12px}.creator-copy small{font-size:8px}}
+
+
+/* Illustrated character portrait */
+.portrait{isolation:isolate}
+.character-portrait{position:relative;width:min(290px,55vw);height:178px;display:flex;align-items:flex-end;justify-content:center;z-index:1;overflow:hidden}
+.character-art{position:relative;width:100%;height:100%;z-index:2;filter:drop-shadow(0 8px 16px #000b)}
+.portrait-halo{position:absolute;width:150px;height:150px;top:7px;border-radius:50%;background:radial-gradient(circle,#b98a4a38 0,#6f4a2530 45%,transparent 72%);box-shadow:0 0 40px #b8792420}
+.portrait-vignette{position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(90deg,#0b0908 0,transparent 24%,transparent 76%,#0b0908 100%),linear-gradient(0deg,#0b0908 0,transparent 28%)}
+.portrait-caption{position:relative;margin-top:-3px;z-index:4}
+.portrait-stamp{z-index:4}
+.character-portrait:after{content:"";position:absolute;inset:8px 18px 0;border:1px solid #c49a5a35;clip-path:polygon(0 0,100% 0,100% 84%,50% 100%,0 84%);z-index:1}
+
+/* Evidence board */
+.board-heading{display:flex;justify-content:space-between;align-items:center;margin:22px 0 10px;padding-bottom:10px;border-bottom:1px solid #443421}
+.board-heading span,.completion-eyebrow{font:8px 'DM Mono',monospace;letter-spacing:.2em;color:#9b8058}
+.board-heading h3{margin:5px 0 0!important;font:600 17px 'Playfair Display',serif!important;letter-spacing:.08em;color:#ead7b4!important}
+.board-count{font:16px 'DM Mono',monospace;color:#d6ae70;text-align:right}
+.board-count small{display:block;margin-top:4px;font-size:7px;letter-spacing:.15em;color:#88775f}
+.evidence-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px;background:radial-gradient(ellipse at 50% 0,#3a2b1b,#17120d 70%);border:1px solid #604a2d;border-radius:5px;box-shadow:inset 0 0 30px #0009}
+.evidence-card{position:relative;min-width:0;padding:10px;background:linear-gradient(145deg,#eee1c4,#cdbb98);color:#241c14;border:1px solid #92774f;box-shadow:0 4px 10px #0008;transform:rotate(-.5deg)}
+.evidence-card:nth-child(even){transform:rotate(.7deg)}
+.evidence-card.locked{background:linear-gradient(145deg,#39332a,#211d18);color:#b2a48d;border:1px dashed #66543a}
+.evidence-card.presented{outline:2px solid #c69a55;outline-offset:2px}
+.evidence-card-top{display:flex;justify-content:space-between;gap:4px;font:7px 'DM Mono',monospace;letter-spacing:.08em}
+.evidence-index{color:#725735}.evidence-status{color:#876a3e}.locked .evidence-status{color:#a88a5c}
+.evidence-art{height:70px;margin:8px 0;display:flex;align-items:center;justify-content:center;position:relative;background:radial-gradient(circle,#756044,#34291d);color:#e1c28d;border:1px solid #92764e}
+.evidence-art-stamp{position:absolute;right:4px;bottom:4px;font:6px 'DM Mono';letter-spacing:.1em;color:#f1d6a4}
+.evidence-card b{display:block;font:600 12px 'Playfair Display',serif;color:inherit}
+.evidence-card p{min-height:44px;margin:6px 0 8px;font:10px/1.45 'DM Sans',sans-serif;color:inherit;opacity:.82}
+.evidence-card button{width:100%;padding:7px 5px;border:1px solid #76572e;background:#342516;color:#f0d29b;font:8px 'DM Mono',monospace;letter-spacing:.04em;cursor:pointer}
+.evidence-card button:disabled{opacity:.65;cursor:default}
+.board-legend{display:flex;flex-wrap:wrap;gap:13px;padding:10px 2px;color:#9e907a;font:8px 'DM Mono',monospace}
+.board-legend span{display:flex;align-items:center;gap:5px}
+.board-legend i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.legend-found{background:#b98b4a}.legend-presented{background:#e8d5ad;box-shadow:0 0 0 2px #8c642f}.legend-locked{background:#514638}
+.discovery-heading{margin-top:14px!important}
+.evidence-card.locked .evidence-art{background:repeating-linear-gradient(135deg,#29231c,#29231c 6px,#332b21 6px,#332b21 12px);color:#786a54}
+
+/* Case-completion dossier */
+.case-completion{padding:15px 16px;background:radial-gradient(ellipse at 10% 0,#2d2418,#100e0b 70%);border:1px solid #72552f;border-radius:6px;box-shadow:inset 0 0 28px #0008}
+.case-completion.fail{border-color:#74423a;background:radial-gradient(ellipse at 10% 0,#2c1915,#100e0b 70%)}
+.completion-heading{display:flex;align-items:center;gap:12px;margin:9px 0 13px}
+.completion-seal{width:48px;height:48px;flex-shrink:0;display:grid;place-items:center;border:1px solid #b88b4e;border-radius:50%;color:#e1bd7e;background:#2b2012;box-shadow:0 0 0 4px #b88b4e16}
+.case-completion.fail .completion-seal{border-color:#9b554b;color:#e6a69a;background:#2b1714}
+.completion-heading h2{margin:0;color:#f0dfc1;font:600 16px 'Playfair Display',serif;letter-spacing:.06em}
+.completion-heading p{margin:4px 0 0;color:#b6a68d;font:11px 'Playfair Display',serif}
+.completion-stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #55422b;border-bottom:1px solid #55422b;padding:10px 0}
+.completion-stats div{display:grid;gap:4px;text-align:center;border-right:1px solid #493a28}
+.completion-stats div:last-child{border:0}
+.completion-stats strong{font:17px 'DM Mono',monospace;color:#e2bd7c}
+.completion-stats span{font:7px 'DM Mono',monospace;letter-spacing:.08em;color:#98866c;text-transform:uppercase}
+.completion-verdict{margin:10px 0;padding:10px;background:#09080780;border-left:2px solid #a77a3e}
+.completion-verdict span{font:7px 'DM Mono',monospace;letter-spacing:.17em;color:#c59a5b}
+.completion-verdict p{margin:5px 0 0;color:#d7c7ad;font:12px/1.5 'Playfair Display',serif}
+.completion-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.completion-actions .case-file-link{font-size:8px}
+@media(max-width:760px){
+ .character-portrait{height:154px;width:min(260px,65vw)}
+ .portrait{height:190px}
+ .evidence-board{grid-template-columns:1fr 1fr;gap:8px;padding:9px}
+ .evidence-card{padding:8px}.evidence-art{height:58px}
+ .evidence-card p{font-size:9px;min-height:48px}
+ .completion-heading h2{font-size:14px}
+}
+@media(max-width:380px){
+ .evidence-board{grid-template-columns:1fr}
+ .evidence-card{transform:none!important}
+ .evidence-art{height:52px}
+ .completion-actions{justify-content:stretch}
+ .completion-actions button{flex:1}
+}
