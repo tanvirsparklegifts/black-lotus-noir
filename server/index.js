@@ -137,8 +137,27 @@ function parseModelJson(result) {
   return JSON.parse(text);
 }
 
-function buildFallbackDialogue({ message, evidence, presentedIds, newlyUnlocked, turnCount }) {
+function buildFallbackDialogue({ message, evidence, presentedIds, newlyUnlocked, turnCount, language = 'auto' }) {
   const q = String(message || '').toLowerCase();
+  const isBangla = /^bn(?:-|$)/i.test(language) || /[\\u0980-\\u09FF]/.test(q);
+  if (isBangla) {
+    const shown = evidence.filter(item => presentedIds.includes(item.id));
+    if (newlyUnlocked) return `আমি ${newlyUnlocked.name} চিনতে পারছি। চালান পাঠানোর পর এটি সরানো হয়েছিল, তবে স্থানান্তরের কাগজে আমার স্বাক্ষর নেই।`;
+    if (shown.length && /প্রমাণ|দলিল|খাতা|ম্যানিফেস্ট|কাগজ|চাবি|চিঠি/.test(q)) return `আমি ${shown[shown.length - 1].name} দেখেছি। কিন্তু এটা প্রমাণ করে না যে অপরাধটা আমি করেছি। কেউ এটা এখানে রেখে যেতে পারে।`;
+    if (/কোথায়|কই|ছিলে|ছিলেন|রাত|সময়|কখন|অ্যালিবাই/.test(q)) return [
+      'গত রাতে আমি বন্দরের কাছেই ছিলাম, তবে আপনার অভিযোগের সময় সেখানে ছিলাম না। চাইলে রাতের প্রহরীর খাতা যাচাই করুন।',
+      'রাতের বেশির ভাগ সময় আমি অফিসে ছিলাম। আমার হিসাবরক্ষক সেটা নিশ্চিত করতে পারবে।',
+      'আমি আগেও কমিশনকে আমার সময়সূচি জানিয়েছি। নতুন করে কী জানতে চাইছেন, গোয়েন্দা?'
+    ][(Math.max(1, turnCount) - 1) % 3];
+    if (/কেন|কারণ|লাভ|উদ্দেশ্য|মোটিভ/.test(q)) return 'আপনি ধরে নিচ্ছেন এতে আমার লাভ ছিল। কিন্তু উদ্দেশ্য থাকলেই অপরাধ প্রমাণ হয় না, গোয়েন্দা।';
+    if (/কে|কারা|অন্য|সঙ্গে|সাহায্য|অ্যাক্সেস|প্রবেশ/.test(q)) return 'সেদিন রাতে বন্দরে আরও লোক ছিল। রাতের সুপারভাইজারের চাবির রেজিস্টার পরীক্ষা করুন।';
+    if (/মিথ্যা|মিথ্যে|সত্যি|সত্য|স্বীকার|অপরাধ|খুন|হত্যা/.test(q)) return 'আমি মিথ্যা বলিনি। কিছু তথ্য আছে যা আমাকে গোপন রাখতে বলা হয়েছিল। সেটা অপরাধ স্বীকার করার সমান নয়।';
+    return [
+      'আপনি এতটা নিশ্চিত হলেন কীভাবে, গোয়েন্দা?',
+      'আপনি এমন এক গল্পের ফাঁক পূরণ করতে বলছেন, যার পক্ষে এখনও কোনো প্রমাণ দেখাননি।',
+      'আমার বক্তব্যের কোন অংশটি প্রমাণের সঙ্গে সাংঘর্ষিক, সেটা দেখান।'
+    ][(Math.max(1, turnCount) - 1) % 3];
+  }
   const shown = evidence.filter(item => presentedIds.includes(item.id));
   const categories = [
     [/\b(where|location|place|were you|alibi|midnight|last night|when)\b/, ["I was at the club until closing. Ask the bartender if you doubt me.", "Near the harbor, briefly. That does not make me responsible.", "I have already given the commission my timeline. Check their statement."]],
@@ -197,7 +216,7 @@ app.post('/api/interrogate', async (req, res) => {
       const newlyUnlocked = resolveClueDisclosure(candidateClue, evidence, discoveredIds, presentedIds);
       const wantsConfession = /\b(confess|confession|truth|admit|tell me)\b/i.test(latestMessage);
       const turnCount = history.filter(item => item.role === 'user').length;
-      const dialogue = buildFallbackDialogue({ message: latestMessage, evidence, presentedIds, newlyUnlocked, turnCount });
+      const dialogue = buildFallbackDialogue({ message: latestMessage, evidence, presentedIds, newlyUnlocked, turnCount, language: boundedText(req.body?.language, 24) || 'auto' });
       const response = normalizeInterrogation({
         dialogue,
         action: newlyUnlocked ? 'The suspect glances at the newly presented clue.' : turnCount > 3 ? 'The suspect shifts uneasily in the chair.' : 'The suspect studies you carefully.',
@@ -220,7 +239,11 @@ app.post('/api/interrogate', async (req, res) => {
       });
     }
 
-    const systemPrompt = `You are roleplaying as ${boundedText(caseData.suspectName, 80) || 'the suspect'} (${boundedText(caseData.suspectTitle, 100)}) in a 1940s film-noir interrogation game.
+    const responseLanguage = boundedText(req.body?.language, 24) || 'auto';
+    const languageInstruction = responseLanguage === 'auto'
+      ? 'Reply in the same language as the detective latest message. If it is Bengali, reply in natural Bengali (Bangladesh). Do not default to English.'
+      : `Reply ONLY in the selected language/locale ${responseLanguage}. Do not switch to English unless that is the selected locale.`;
+    const systemPrompt = `LANGUAGE REQUIREMENT: ${languageInstruction}\nYou are roleplaying as ${boundedText(caseData.suspectName, 80) || 'the suspect'} (${boundedText(caseData.suspectTitle, 100)}) in a 1940s film-noir interrogation game.
 Case: ${boundedText(caseData.title, 120)}
 Setting: ${boundedText(caseData.setting, 180)}
 Background: ${boundedText(caseData.background, 1200)}
