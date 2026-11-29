@@ -4,7 +4,7 @@
 
 BLACK LOTUS is an independent product initiative under EliteAxis Global. NOIR focuses on investigative storytelling, evidence analysis, character dialogue, and player decisions.
 
- > **Status:** Live early-access prototype. Core deployment and CI are active; account-based cloud saves, full server-authoritative sessions, and production security review are not complete.
+> **Status:** Live early-access prototype. Core deployment and CI are active; account-based cloud saves, full server-authoritative sessions, and production security review are not complete.
 
 ## Included in this foundation
 
@@ -54,8 +54,8 @@ Without a Gemini key, the case generator supplies a deterministic demo case. AI 
 
 ## Known limitations before production
 
-- Player state and conversation history currently live in browser memory; refresh-safe cloud saves are not implemented.
-- Authentication, durable database persistence, account isolation, and full server-authoritative game-state transitions remain future work.
+- Game progress and conversation history now persist in this browser using versioned local storage; this is not cloud backup and does not sync across devices.
+- User accounts, cloud saves, database persistence, and fully server-authoritative sessions remain future work. The current API still receives client-supplied case state and must not be treated as tamper-proof.
 - Add stronger abuse controls and complete privacy/data-retention review before public launch.
 - Free hosting tiers may sleep, impose quotas, or change terms; permanent zero-cost operation is not guaranteed.
 
@@ -66,9 +66,13 @@ Without a Gemini key, the case generator supplies a deterministic demo case. AI 
 - [x] Add server-side Gemini integration and demo case fallback.
 - [x] Add baseline tests and CI workflow.
 - [x] Run and inspect the initial GitHub Actions build.
-- [ ] Improve clue unlock logic and deterministic game-state validation.
-- [ ] Add persistent case history and player state.
-- [x] Normalize Gemini PCM speech output to WAV for browser playback.\n- [ ] Complete real-browser audio testing.
+- [x] Add versioned browser-local game saves with safe recovery from corrupt snapshots.
+- [x] Hide undiscovered evidence until the narrative unlock rule is satisfied.
+- [x] Validate AI clue disclosures against the case evidence inventory.
+- [x] Gate confession on the minimum evidence threshold.
+- [ ] Add authenticated cloud saves and account isolation.
+- [x] Normalize Gemini PCM speech output to WAV for browser playback.
+- [ ] Complete real-browser audio testing.
 - [ ] Add authentication, privacy controls, and production deployment review.
 
 ## Ownership and contributions
