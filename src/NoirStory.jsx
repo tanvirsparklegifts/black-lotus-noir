@@ -393,7 +393,7 @@ export default function NoirStory() {
   handleDetectiveTurnRef.current = handleDetectiveTurn;
 
   const persistCurrentCase = () => {
-    const snapshot = { id: currentCase.id, title: currentCase.title, suspectName: currentCase.suspectName, currentCase, gameState, patience, suspicion, emotionalState, history, suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus, updatedAt: new Date().toISOString() };
+    const snapshot = { id: currentCase.id, title: currentCase.title, suspectName: currentCase.suspectName, currentCase, gameState, patience, suspicion, emotionalState, history, suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus, detectiveGender, updatedAt: new Date().toISOString() };
     upsertArchive(snapshot);
     setArchiveItems(loadArchive());
   };
