@@ -112,6 +112,14 @@ test('scripted interrogation responds with bounded structured output', async () 
   assert.ok(data.response.suggestedChoices.length <= 3);
 });
 
+test('same-origin browser requests work even when their origin is not separately allowlisted', async () => {
+  const response = await fetch(`${baseUrl}/api/health`, {
+    headers: { Origin: baseUrl }
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).status, 'ok');
+});
+
 test('unapproved browser origins receive a safe 403 JSON response', async () => {
   const response = await fetch(`${baseUrl}/api/health`, {
     headers: { Origin: 'https://untrusted.example' }
