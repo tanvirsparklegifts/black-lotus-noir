@@ -214,7 +214,7 @@ app.post('/api/interrogate', async (req, res) => {
       const nextLocked = evidence.find(item => !item.discovered && !discoveredIds.includes(item.id));
       const candidateClue = presentedIds.length > 0 && nextLocked ? nextLocked.name : '';
       const newlyUnlocked = resolveClueDisclosure(candidateClue, evidence, discoveredIds, presentedIds);
-      const wantsConfession = /\b(confess|confession|truth|admit|tell me)\b/i.test(latestMessage);
+      const wantsConfession = /\b(confess|confession|truth|admit|tell me)\b/i.test(latestMessage) || /স্বীকার|স্বীকারোক্তি|সত্যি বল|সত্য বল|সব খুলে বল/.test(latestMessage);
       const turnCount = history.filter(item => item.role === 'user').length;
       const dialogue = buildFallbackDialogue({ message: latestMessage, evidence, presentedIds, newlyUnlocked, turnCount, language: boundedText(req.body?.language, 24) || 'auto' });
       const response = normalizeInterrogation({
