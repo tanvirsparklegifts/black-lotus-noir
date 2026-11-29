@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
+import { normalizeEvidence, resolveClueDisclosure, canConfess } from './game-engine.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 8787);
@@ -159,7 +160,17 @@ Stay in character with concise, sharp noir dialogue. Do not disclose the hidden 
         }
       }
     });
-    res.json({ response: normalizeInterrogation(parseModelJson(result)) });
+    const response = normalizeInterrogation(parseModelJson(result));
+    const evidence = normalizeEvidence(caseData.evidence);
+    const discoveredIds = Array.isArray(state.discoveredEvidenceIds) ? state.discoveredEvidenceIds.slice(0, 8) : [];
+    const presentedIds = Array.isArray(state.presentedEvidenceIds) ? state.presentedEvidenceIds.slice(0, 8) : [];
+    const newlyUnlocked = resolveClueDisclosure(response.clueDisclosed, evidence, discoveredIds, presentedIds);
+    response.clueDisclosed = newlyUnlocked?.name || '';
+    response.isConfessed = canConfess(response.isConfessed, evidence, discoveredIds, newlyUnlocked?.id);
+    res.json({
+      response,
+      newlyUnlockedEvidence: newlyUnlocked ? { id: newlyUnlocked.id, name: newlyUnlocked.name, description: newlyUnlocked.description } : null
+    });
   } catch (error) {
     res.status(502).json({ error: error.message || 'Interrogation failed.' });
   }
