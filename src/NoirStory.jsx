@@ -23,6 +23,8 @@ const DEFAULT_CASE = {
   ]
 };
 
+const VOICE_LANGUAGES = [["Auto-detect","auto"],["Arabic (Egypt)","ar-EG"],["Bangla (Bangladesh)","bn-BD"],["Dutch (Netherlands)","nl-NL"],["English (India)","en-IN"],["English (United States)","en-US"],["French (France)","fr-FR"],["German (Germany)","de-DE"],["Hindi (India)","hi-IN"],["Indonesian (Indonesia)","id-ID"],["Italian (Italy)","it-IT"],["Japanese (Japan)","ja-JP"],["Korean (South Korea)","ko-KR"],["Marathi (India)","mr-IN"],["Polish (Poland)","pl-PL"],["Portuguese (Brazil)","pt-BR"],["Romanian (Romania)","ro-RO"],["Russian (Russia)","ru-RU"],["Spanish (Spain)","es-ES"],["Tamil (India)","ta-IN"],["Telugu (India)","te-IN"],["Thai (Thailand)","th-TH"],["Turkish (Turkey)","tr-TR"],["Ukrainian (Ukraine)","uk-UA"],["Vietnamese (Vietnam)","vi-VN"],["Afrikaans (South Africa)","af-ZA"],["Albanian (Albania)","sq-AL"],["Amharic (Ethiopia)","am-ET"],["Arabic (World)","ar-001"],["Armenian (Armenia)","hy-AM"],["Azerbaijani (Azerbaijan)","az-AZ"],["Basque (Spain)","eu-ES"],["Belarusian (Belarus)","be-BY"],["Bulgarian (Bulgaria)","bg-BG"],["Burmese (Myanmar)","my-MM"],["Catalan (Spain)","ca-ES"],["Cebuano (Philippines)","ceb-PH"],["Chinese, Mandarin (China)","cmn-CN"],["Chinese, Mandarin (Taiwan)","cmn-TW"],["Croatian (Croatia)","hr-HR"],["Czech (Czech Republic)","cs-CZ"],["Danish (Denmark)","da-DK"],["English (Australia)","en-AU"],["English (United Kingdom)","en-GB"],["Estonian (Estonia)","et-EE"],["Filipino (Philippines)","fil-PH"],["Finnish (Finland)","fi-FI"],["French (Canada)","fr-CA"],["Galician (Spain)","gl-ES"],["Georgian (Georgia)","ka-GE"],["Greek (Greece)","el-GR"],["Gujarati (India)","gu-IN"],["Haitian Creole (Haiti)","ht-HT"],["Hebrew (Israel)","he-IL"],["Hungarian (Hungary)","hu-HU"],["Icelandic (Iceland)","is-IS"],["Javanese (Java)","jv-JV"],["Kannada (India)","kn-IN"],["Konkani (India)","kok-IN"],["Lao (Laos)","lo-LA"],["Latin (Vatican City)","la-VA"],["Latvian (Latvia)","lv-LV"],["Lithuanian (Lithuania)","lt-LT"],["Luxembourgish (Luxembourg)","lb-LU"],["Macedonian (North Macedonia)","mk-MK"],["Maithili (India)","mai-IN"],["Malagasy (Madagascar)","mg-MG"],["Malay (Malaysia)","ms-MY"],["Malayalam (India)","ml-IN"],["Mongolian (Mongolia)","mn-MN"],["Nepali (Nepal)","ne-NP"],["Norwegian, Bokmål (Norway)","nb-NO"],["Norwegian, Nynorsk (Norway)","nn-NO"],["Odia (India)","or-IN"],["Pashto (Afghanistan)","ps-AF"],["Persian (Iran)","fa-IR"],["Portuguese (Portugal)","pt-PT"],["Punjabi (India)","pa-IN"],["Serbian (Serbia)","sr-RS"],["Sindhi (India)","sd-IN"],["Sinhala (Sri Lanka)","si-LK"],["Slovak (Slovakia)","sk-SK"],["Slovenian (Slovenia)","sl-SI"],["Spanish (Latin America)","es-419"],["Spanish (Mexico)","es-MX"],["Swahili (Kenya)","sw-KE"],["Swedish (Sweden)","sv-SE"],["Urdu (Pakistan)","ur-PK"]];
+
 const INITIAL_CHOICES = [
   "Start gently: 'Nice suit, Vance. Tailored locally?'",
   "Direct approach: 'Where were you at midnight last night?'",
@@ -74,6 +76,7 @@ export default function NoirStory() {
   const [isGeneratingCase, setIsGeneratingCase] = useState(false);
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [detectiveGender, setDetectiveGender] = useState(savedGame?.detectiveGender || 'male');
+  const [voiceLanguage, setVoiceLanguage] = useState(savedGame?.voiceLanguage || 'auto');
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [isLiveMode, setIsLiveMode] = useState(false);
@@ -90,12 +93,12 @@ export default function NoirStory() {
   useEffect(() => {
     saveGame({
       currentCase, gameState, patience, suspicion, emotionalState, history,
-      suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus, detectiveGender
+      suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus, detectiveGender, voiceLanguage
     });
-    const snapshot = { id: currentCase.id, title: currentCase.title, suspectName: currentCase.suspectName, currentCase, gameState, patience, suspicion, emotionalState, history, suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus, detectiveGender, updatedAt: new Date().toISOString() };
+    const snapshot = { id: currentCase.id, title: currentCase.title, suspectName: currentCase.suspectName, currentCase, gameState, patience, suspicion, emotionalState, history, suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus, detectiveGender, voiceLanguage, updatedAt: new Date().toISOString() };
     upsertArchive(snapshot);
     setArchiveItems(loadArchive());
-  }, [currentCase, gameState, patience, suspicion, emotionalState, history, suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus, detectiveGender]);
+  }, [currentCase, gameState, patience, suspicion, emotionalState, history, suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus, detectiveGender, voiceLanguage]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -212,7 +215,7 @@ export default function NoirStory() {
     setIsSpeaking(true);
     try {
       // Prefer cinematic Gemini TTS when a server-side key is configured.
-      const data = await apiRequest('/api/tts', { text, gender, role });
+      const data = await apiRequest('/api/tts', { text, gender, role, language: voiceLanguage });
       const binary = atob(data.audioBase64);
       const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
       const blob = new Blob([bytes], { type: data.mimeType === 'audio/wav' ? 'audio/wav' : (data.mimeType || 'audio/wav') });
@@ -236,10 +239,11 @@ export default function NoirStory() {
           const utterance = new SpeechSynthesisUtterance(text);
           utterance.rate = 0.92;
           utterance.pitch = gender === 'female' ? 1.12 : 0.88;
+          if (voiceLanguage !== 'auto') utterance.lang = voiceLanguage;
           const voices = window.speechSynthesis.getVoices();
           const genderPattern = gender === 'female' ? /female|woman|zira|samantha|victoria|karen|susan|aria|jenny/i : /male|man|david|mark|daniel|guy|alex/i;
-          const englishVoices = voices.filter(voice => /^en(-|_)?(US|GB)/i.test(voice.lang));
-          const preferredVoice = englishVoices.find(voice => genderPattern.test(voice.name)) || englishVoices.find(voice => /natural|enhanced|premium/i.test(voice.name)) || englishVoices[0];
+          const localeVoices = voiceLanguage === 'auto' ? voices : voices.filter(voice => voice.lang.toLowerCase() === voiceLanguage.toLowerCase() || voice.lang.toLowerCase().startsWith(voiceLanguage.split('-')[0].toLowerCase()));
+          const preferredVoice = localeVoices.find(voice => genderPattern.test(voice.name)) || localeVoices.find(voice => /natural|enhanced|premium/i.test(voice.name)) || localeVoices[0] || voices.find(voice => genderPattern.test(voice.name));
           if (preferredVoice) utterance.voice = preferredVoice;
           utterance.onend = () => {
             setIsSpeaking(false);
@@ -401,6 +405,7 @@ export default function NoirStory() {
   const resumeArchivedCase = (item) => {
     setCurrentCase(item.currentCase);
     setDetectiveGender(item.detectiveGender || 'male');
+    setVoiceLanguage(item.voiceLanguage || 'auto');
     setGameState(item.gameState || 'playing');
     setPatience(item.patience ?? 85);
     setSuspicion(item.suspicion ?? 15);
@@ -472,6 +477,7 @@ export default function NoirStory() {
             <Meter label="Suspicion" value={suspicion} tone="blue" />
             <label className="voice-role-control" title="Suspect voice gender">SUSPECT <select value={currentCase.suspectGender || 'male'} onChange={event => setCurrentCase(previous => ({ ...previous, suspectGender: event.target.value }))}><option value="male">Male</option><option value="female">Female</option></select></label>
             <label className="voice-role-control" title="Detective voice gender">DETECTIVE <select value={detectiveGender} onChange={event => setDetectiveGender(event.target.value)}><option value="male">Male</option><option value="female">Female</option></select></label>
+            <label className="voice-role-control" title="Voice language">LANGUAGE <select value={voiceLanguage} onChange={event => setVoiceLanguage(event.target.value)}>{VOICE_LANGUAGES.map(([name, code]) => <option key={code} value={code}>{name}</option>)}</select></label>
             <button className="icon-button" title={audioEnabled ? 'Mute voice' : 'Enable voice'} onClick={() => { setAudioEnabled(v => !v); if (audioEnabled) stopAudio(); }}>
               {audioEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
             </button>
