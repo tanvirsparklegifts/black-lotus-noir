@@ -48,6 +48,7 @@ const demoCase = {
   id: 'case-demo-002',
   title: 'The Ashes of Pier 9',
   suspectName: 'Evelyn Cross',
+  suspectGender: 'female',
   suspectTitle: 'Shipping Broker',
   setting: 'A rain-soaked office overlooking Pier 9, 1947',
   background: 'A customs officer vanished after discovering irregular cargo manifests at Pier 9. Evelyn Cross signed the final shipment authorization.',
@@ -66,6 +67,7 @@ const alternateDemoCase = {
   id: 'case-demo-003',
   title: 'The Last Train at Blackwater',
   suspectName: 'Mara Voss',
+  suspectGender: 'female',
   suspectTitle: 'Railway Signal Chief',
   setting: 'Blackwater Terminal, 1948',
   background: 'The midnight express was diverted from its scheduled platform. A railway inspector vanished before dawn, and Mara Voss signed the final signal order.',
@@ -274,13 +276,13 @@ app.post('/api/cases/generate', async (req, res) => {
   try {
     const result = await geminiGenerate({
       model: TEXT_MODEL,
-      contents: [{ role: 'user', parts: [{ text: 'Create an original 1940s film-noir mystery case. Include a plausible suspect, a hidden truth, opening narration, opening suspect dialogue, and exactly three evidence items. Keep all details internally consistent.' }] }],
+      contents: [{ role: 'user', parts: [{ text: 'Create an original 1940s film-noir mystery case. Include a plausible suspect, explicitly set suspectGender to either male or female, a hidden truth, opening narration, opening suspect dialogue, and exactly three evidence items. Keep all details internally consistent.' }] }],
       generationConfig: {
         responseMimeType: 'application/json',
         responseSchema: {
           type: 'OBJECT',
           properties: {
-            title: { type: 'STRING' }, suspectName: { type: 'STRING' },
+            title: { type: 'STRING' }, suspectName: { type: 'STRING' }, suspectGender: { type: 'STRING', enum: ['male', 'female'] },
             suspectTitle: { type: 'STRING' }, setting: { type: 'STRING' },
             background: { type: 'STRING' }, secretTruth: { type: 'STRING' },
             initialDialogue: { type: 'STRING' }, initialResponse: { type: 'STRING' },
@@ -297,6 +299,7 @@ app.post('/api/cases/generate', async (req, res) => {
       id: `case-${Date.now()}`,
       title: boundedText(generated.title, 120) || demoCase.title,
       suspectName: boundedText(generated.suspectName, 80) || demoCase.suspectName,
+      suspectGender: generated.suspectGender === 'female' ? 'female' : 'male',
       suspectTitle: boundedText(generated.suspectTitle, 100),
       setting: boundedText(generated.setting, 180),
       background: boundedText(generated.background, 1200),
@@ -319,14 +322,16 @@ app.post('/api/cases/generate', async (req, res) => {
 app.post('/api/tts', async (req, res) => {
   try {
     const text = boundedText(req.body?.text, 900);
+    const gender = req.body?.gender === 'female' ? 'female' : 'male';
+    const role = req.body?.role === 'detective' ? 'detective' : 'suspect';
     if (!text) return res.status(400).json({ error: 'Text is required.' });
     if (!GEMINI_API_KEY) return res.status(503).json({ error: 'Voice is unavailable until GEMINI_API_KEY is configured.' });
     const result = await geminiGenerate({
       model: TTS_MODEL,
-      contents: [{ parts: [{ text: `Speak in a restrained, smooth mid-century film-noir voice: ${text}` }] }],
+      contents: [{ parts: [{ text: `Speak as the ${gender} ${role} in a restrained, smooth mid-century film-noir voice. Keep the delivery clear, natural, and character-appropriate: ${text}` }] }],
       generationConfig: {
         responseModalities: ['AUDIO'],
-        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Orus' } } }
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: gender === 'female' ? 'Kore' : 'Orus' } } }
       }
     });
     const audio = result?.candidates?.[0]?.content?.parts?.find(part => part.inlineData)?.inlineData;
