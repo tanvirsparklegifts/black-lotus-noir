@@ -55,3 +55,12 @@
  .conversation{padding:16px 12px}.controls{padding:10px 12px}
 }
 @media(max-width:380px){.brand p{font-size:8px}.portrait-caption{gap:6px}.portrait-caption strong{font-size:13px}.portrait-caption span{font-size:7px}.case-strip{gap:6px}.case-file-link{padding:7px;font-size:7px}}
+
+
+/* Subtle creator signature: visible without competing with the BLACK LOTUS identity. */
+.creator-credit{display:flex;align-items:center;justify-content:center;gap:11px;padding:15px 18px 18px;background:#080706;border-top:1px solid #2d2419;color:#89775d}
+.creator-mark{display:grid;place-items:center;width:29px;height:29px;border:1px solid #72552e;color:#cda35e;font:600 11px 'Playfair Display',serif;letter-spacing:.04em}
+.creator-copy{display:grid;gap:4px;font:8px 'DM Mono',monospace;letter-spacing:.16em}
+.creator-copy strong{color:#d7b578;font-weight:600}
+.creator-copy small{font:9px 'DM Sans',sans-serif;letter-spacing:.03em;color:#796d5d}
+@media(max-width:380px){.creator-credit{padding:12px}.creator-copy small{font-size:8px}}
