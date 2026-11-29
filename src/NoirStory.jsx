@@ -273,7 +273,7 @@ export default function NoirStory() {
     setSelectedEvidence(null);
     setHistory([
       { speaker: 'narrator', text: currentCase.initialDialogue },
-      { speaker: 'suspect', text: currentCase.initialResponse, action: 'Takes a slow, measured puff from his pipe holder.' }
+      { speaker: 'suspect', text: currentCase.initialResponse, action: 'Studies the evidence in silence.' }
     ]);
   };
 
@@ -395,7 +395,7 @@ export default function NoirStory() {
 
       <footer className="creator-credit" aria-label="Creator credits">
         <span className="creator-mark">BL</span>
-        <span className="creator-copy">A NOIR EXPERIENCE BY <strong>TONMOY</strong><small>Created &amp; architected by Md Tanvir Ahammed Tonmoy · AI-assisted development</small></span>
+        <span className="creator-copy">A NOIR EXPERIENCE BY <strong>TONMOY</strong><small>Created &amp; architected by Md Tanvir Ahammed Tonmoy · AI-assisted development</small><small>Progress and conversations are saved in this browser only. No player account or cloud sync is available.</small><small><a href="https://github.com/tanvirsparklegifts/black-lotus-noir/blob/main/docs/PRIVACY.md" target="_blank" rel="noreferrer">Privacy notice (draft)</a> · <a href="https://github.com/tanvirsparklegifts/black-lotus-noir/blob/main/docs/TERMS.md" target="_blank" rel="noreferrer">Terms (draft)</a></small></span>
       </footer>
 
       {isNotebookOpen && <div className="overlay" onClick={() => setIsNotebookOpen(false)}>
