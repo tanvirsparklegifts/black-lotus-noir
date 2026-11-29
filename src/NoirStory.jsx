@@ -268,6 +268,7 @@ export default function NoirStory() {
     setEmotionalState('Smug');
     setDiscoveredClues([]);
     setDiscoveredEvidenceIds(evidenceList.slice(0, 2).map(item => item.id));
+    setEvidenceList(prev => prev.map((item, index) => ({ ...item, discovered: index < 2 })));
     setPresentedEvidenceIds([]);
     setSelectedEvidence(null);
     setHistory([
