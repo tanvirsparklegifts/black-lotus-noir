@@ -335,7 +335,8 @@ export default function NoirStory() {
           discoveredEvidenceIds,
           presentedEvidenceIds: evidence ? [...new Set([...presentedEvidenceIds, evidence.id])] : presentedEvidenceIds
         },
-        history: updatedHistory
+        history: updatedHistory,
+        language: voiceLanguage
       }, controller.signal);
 
       const response = result.response;
