@@ -135,6 +135,27 @@ function parseModelJson(result) {
   return JSON.parse(text);
 }
 
+function buildFallbackDialogue({ message, evidence, presentedIds, newlyUnlocked, turnCount }) {
+  const q = String(message || '').toLowerCase();
+  const shown = evidence.filter(item => presentedIds.includes(item.id));
+  const categories = [
+    [/\b(where|location|place|were you|alibi|midnight|last night|when)\b/, ["I was at the club until closing. Ask the bartender if you doubt me.", "Near the harbor, briefly. That does not make me responsible.", "I have already given the commission my timeline. Check their statement."]],
+    [/\b(why|reason|motive|benefit|gain|wanted)\b/, ["You assume there was something in it for me. There wasn't.", "A motive is not proof, Detective. Plenty had reason to dislike the victim.", "Look at who stood to profit, not merely the person in this chair."]],
+    [/\b(know|knew|relationship|victim|officer)\b/, ["I knew of them. This city is small; that hardly makes us partners.", "We crossed paths on business. I kept my affairs separate.", "I recognized the name. I never claimed otherwise."]],
+    [/\b(fingerprint|prints|weapon|gun|blood|DNA|touch|handled)\b/i, ["A fingerprint tells you an object was touched. Not when, or why.", "People handle things every day. You need more than a mark.", "Someone else had access to that room, Detective."]],
+    [/\b(phone|call|message|record|deleted|telegram|letter|note)\b/, ["Private correspondence is not a confession.", "Those records are incomplete. Someone has tampered with the paper trail.", "I made calls that night, yes. None concerned the missing person."]],
+    [/\b(lie|lying|truth|honest|confess|confession|admit|tell me)\b/, ["I have not lied. There are things I was advised to keep out of this investigation.", "Stop asking the same question. Show me something I cannot explain away.", "I am protecting someone. That is not the same as admitting to your crime."]],
+    [/\b(evidence|proof|ledger|manifest|receipt|cigarette|matchbook|watch|key|statement)\b/, [shown.length ? "That exhibit is troubling. I cannot explain who else handled it." : "Bring the evidence into this room. I will not answer accusations built on thin air.", "You have a fragment, not the whole story. Find the original record.", "Someone wants those papers to point at me. Consider who benefits."]],
+    [/\b(who|someone|else|partner|boss|access|helped)\b/, ["There were others at the docks that night. Their names never appear in the ledgers.", "I was not the only person with access. Check the night supervisor's key register.", "If you are looking for the person giving orders, you are looking in the wrong direction."]],
+    [/\b(threat|guard|kill|murder|dead|disappear|missing)\b/, ["Keep your voice down. You have no idea who is listening.", "I did not hurt anyone. The people behind this operation are not merciful.", "This is about more than one missing person."]]
+  ];
+  const match = categories.find(([pattern]) => pattern.test(q));
+  const options = match ? match[1] : ["What makes you so certain, Detective?", "You are asking me to fill gaps in a story you have not proved.", "Show me which part of my statement contradicts the facts."];
+  if (newlyUnlocked) return \`I recognize the \${newlyUnlocked.name}. It was moved after the shipment, but I never signed the transfer.\`;
+  if (shown.length && /\b(evidence|proof|ledger|manifest|receipt|cigarette|matchbook|watch|key|statement)\b/.test(q)) return \`I see the \${shown[shown.length - 1].name}. It does not prove I committed the crime. Someone could have planted it.\`;
+  return options[(Math.max(1, turnCount) - 1) % options.length];
+}
+
 function normalizeInterrogation(value) {
   const dialogue = boundedText(value?.dialogue, 1800);
   if (!dialogue) throw new Error('AI response did not contain dialogue.');
@@ -173,22 +194,20 @@ app.post('/api/interrogate', async (req, res) => {
       const candidateClue = presentedIds.length > 0 && nextLocked ? nextLocked.name : '';
       const newlyUnlocked = resolveClueDisclosure(candidateClue, evidence, discoveredIds, presentedIds);
       const wantsConfession = /\b(confess|confession|truth|admit|tell me)\b/i.test(latestMessage);
+      const turnCount = history.filter(item => item.role === 'user').length;
+      const dialogue = buildFallbackDialogue({ message: latestMessage, evidence, presentedIds, newlyUnlocked, turnCount });
       const response = normalizeInterrogation({
-        dialogue: newlyUnlocked
-          ? `${boundedText(caseData.suspectName, 80) || 'The suspect'} studies the evidence, then their composure slips. “There is something else you should know about ${newlyUnlocked.name}. I was hoping you would never find it.”`
-          : wantsConfession && canConfess(true, evidence, discoveredIds, null)
-            ? 'All right, Detective. I will tell you everything.'
-            : 'You have not given me a reason to change my story, Detective. Show me evidence that ties me to this case.',
-        action: newlyUnlocked ? 'Their fingers tighten around the edge of the desk.' : wantsConfession ? 'The suspect lowers their eyes.' : 'The suspect folds their hands.',
+        dialogue,
+        action: newlyUnlocked ? 'The suspect glances at the newly presented clue.' : turnCount > 3 ? 'The suspect shifts uneasily in the chair.' : 'The suspect studies you carefully.',
         patienceDelta: -2,
         suspicionDelta: 3,
-        emotionalState: newlyUnlocked ? 'Uneasy' : 'Guarded',
+        emotionalState: newlyUnlocked ? 'Uneasy' : turnCount > 3 ? 'Nervous' : 'Guarded',
         clueDisclosed: newlyUnlocked?.name || '',
         isConfessed: wantsConfession && canConfess(true, evidence, discoveredIds, newlyUnlocked?.id),
         suggestedChoices: [
-          'Press the suspect on the newly revealed evidence.',
-          'Ask who else had access to the case records.',
-          'Demand the complete truth.'
+          'Challenge the suspect with a specific contradiction.',
+          'Ask who else had access to the evidence.',
+          'Demand a detailed timeline of the night.'
         ]
       });
       response.isConfessed = wantsConfession && canConfess(true, evidence, discoveredIds, newlyUnlocked?.id);
