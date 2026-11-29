@@ -67,6 +67,9 @@ Without a Gemini key, the app supplies a deterministic demo case and a scripted 
 - [x] Add baseline tests and CI workflow.
 - [x] Run and inspect the initial GitHub Actions build.
 - [x] Add versioned browser-local game saves with safe recovery from corrupt snapshots.
+- [x] Replace the generic suspect glyph with an illustrated cinematic noir character portrait.
+- [x] Add a pinboard-style evidence board with recovered, presented, and sealed states.
+- [x] Add a case-completion dossier with investigation statistics and verdict summary.
 - [x] Hide undiscovered evidence until the narrative unlock rule is satisfied.
 - [x] Validate AI clue disclosures against the case evidence inventory.
 - [x] Gate confession on the minimum evidence threshold.
