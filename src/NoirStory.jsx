@@ -106,9 +106,10 @@ export default function NoirStory() {
 
   const speakText = async (text) => {
     if (!audioEnabled || !text) return;
+    stopAudio();
+    setIsSpeaking(true);
     try {
-      stopAudio();
-      setIsSpeaking(true);
+      // Prefer cinematic Gemini TTS when a server-side key is configured.
       const data = await apiRequest('/api/tts', { text });
       const binary = atob(data.audioBase64);
       const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
@@ -120,8 +121,27 @@ export default function NoirStory() {
       audioRef.current.onerror = stopAudio;
       await audioRef.current.play();
     } catch (err) {
+      // Free, keyless fallback: use the device/browser's built-in speech engine.
+      if ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
+        try {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.rate = 0.92;
+          utterance.pitch = 0.88;
+          const voices = window.speechSynthesis.getVoices();
+          const preferredVoice = voices.find(voice => /^en(-|_)?(US|GB)/i.test(voice.lang) && /natural|enhanced|premium/i.test(voice.name))
+            || voices.find(voice => /^en(-|_)?(US|GB)/i.test(voice.lang));
+          if (preferredVoice) utterance.voice = preferredVoice;
+          utterance.onend = () => setIsSpeaking(false);
+          utterance.onerror = () => setIsSpeaking(false);
+          window.speechSynthesis.speak(utterance);
+          return;
+        } catch {
+          // Fall through to the explicit unavailable message below.
+        }
+      }
       setIsSpeaking(false);
-      setError(`Voice playback unavailable: ${err.message}`);
+      setError('Voice playback unavailable. This browser has no built-in speech voice; Gemini voice needs a server-side API key.');
     }
   };
 
