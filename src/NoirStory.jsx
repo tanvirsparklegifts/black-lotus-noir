@@ -70,12 +70,16 @@ export default function NoirStory() {
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [isLiveMode, setIsLiveMode] = useState(false);
   const [error, setError] = useState('');
   const audioRef = useRef(null);
   const audioUrlRef = useRef(null);
   const messagesEndRef = useRef(null);
   const requestRef = useRef(null);
   const recognitionRef = useRef(null);
+  const liveModeRef = useRef(false);
+  const handleDetectiveTurnRef = useRef(null);
+  const startLiveListeningRef = useRef(null);
 
   useEffect(() => {
     saveGame({
@@ -104,13 +108,13 @@ export default function NoirStory() {
     setIsListening(false);
   };
 
-  const startVoiceInput = () => {
+  const startVoiceInput = (handsFree = false) => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      setError('Voice input is not supported in this browser. Please use Chrome or type your question.');
+      setError('Live microphone input is not supported in this browser. Open BLACK LOTUS in Chrome or use the text input.');
       return;
     }
-    if (isListening) {
+    if (isListening || recognitionRef.current) {
       stopVoiceInput();
       return;
     }
@@ -120,10 +124,17 @@ export default function NoirStory() {
       recognition.continuous = false;
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
+      let receivedSpeech = false;
       recognition.onstart = () => setIsListening(true);
       recognition.onresult = event => {
         const transcript = event.results?.[0]?.[0]?.transcript?.trim();
-        if (transcript) setCustomInput(previous => previous ? `${previous} ${transcript}` : transcript);
+        if (!transcript) return;
+        receivedSpeech = true;
+        if (liveModeRef.current && handsFree) {
+          handleDetectiveTurnRef.current?.(transcript);
+        } else {
+          setCustomInput(previous => previous ? `${previous} ${transcript}` : transcript);
+        }
       };
       recognition.onerror = event => {
         setError(event.error === 'not-allowed'
@@ -134,14 +145,40 @@ export default function NoirStory() {
       recognition.onend = () => {
         recognitionRef.current = null;
         setIsListening(false);
+        // If the recognizer heard only silence, keep the hands-free session ready.
+        if (liveModeRef.current && handsFree && !receivedSpeech) {
+          window.setTimeout(() => {
+            if (liveModeRef.current && !recognitionRef.current && !isLoading && !isSpeaking) {
+              startLiveListeningRef.current?.();
+            }
+          }, 500);
+        }
       };
       recognitionRef.current = recognition;
       recognition.start();
     } catch {
+      recognitionRef.current = null;
       setIsListening(false);
       setError('Could not start the microphone. Check Chrome microphone permission and try again.');
     }
   };
+
+  const toggleLiveMode = () => {
+    if (liveModeRef.current) {
+      liveModeRef.current = false;
+      setIsLiveMode(false);
+      stopVoiceInput();
+      stopAudio();
+      return;
+    }
+    liveModeRef.current = true;
+    setIsLiveMode(true);
+    setAudioEnabled(true);
+    setError('');
+    startVoiceInput(true);
+  };
+
+  startLiveListeningRef.current = () => startVoiceInput(true);
 
   const stopAudio = () => {
     if (audioRef.current) audioRef.current.pause();
@@ -166,8 +203,14 @@ export default function NoirStory() {
       const url = URL.createObjectURL(blob);
       audioUrlRef.current = url;
       audioRef.current = new Audio(url);
-      audioRef.current.onended = stopAudio;
-      audioRef.current.onerror = stopAudio;
+      audioRef.current.onended = () => {
+        stopAudio();
+        if (liveModeRef.current) startLiveListeningRef.current?.();
+      };
+      audioRef.current.onerror = () => {
+        stopAudio();
+        if (liveModeRef.current) startLiveListeningRef.current?.();
+      };
       await audioRef.current.play();
     } catch (err) {
       // Free, keyless fallback: use the device/browser's built-in speech engine.
@@ -181,8 +224,14 @@ export default function NoirStory() {
           const preferredVoice = voices.find(voice => /^en(-|_)?(US|GB)/i.test(voice.lang) && /natural|enhanced|premium/i.test(voice.name))
             || voices.find(voice => /^en(-|_)?(US|GB)/i.test(voice.lang));
           if (preferredVoice) utterance.voice = preferredVoice;
-          utterance.onend = () => setIsSpeaking(false);
-          utterance.onerror = () => setIsSpeaking(false);
+          utterance.onend = () => {
+            setIsSpeaking(false);
+            if (liveModeRef.current) startLiveListeningRef.current?.();
+          };
+          utterance.onerror = () => {
+            setIsSpeaking(false);
+            if (liveModeRef.current) startLiveListeningRef.current?.();
+          };
           window.speechSynthesis.speak(utterance);
           return;
         } catch {
@@ -191,6 +240,7 @@ export default function NoirStory() {
       }
       setIsSpeaking(false);
       setError('Voice playback unavailable. This browser has no built-in speech voice; Gemini voice needs a server-side API key.');
+      if (liveModeRef.current) startLiveListeningRef.current?.();
     }
   };
 
@@ -302,6 +352,10 @@ export default function NoirStory() {
             : `${currentCase.suspectName} signals the guards. Your window of opportunity has closed.`
         }]);
       }
+      if (response.isConfessed || nextPatience <= 0 || nextSuspicion >= 100) {
+        liveModeRef.current = false;
+        setIsLiveMode(false);
+      }
       speakText(response.dialogue);
     } catch (err) {
       if (err.name !== 'AbortError') {
@@ -311,10 +365,13 @@ export default function NoirStory() {
           text: 'The connection to the interrogation desk failed. Your turn has been preserved; try again.'
         }]);
       }
+      if (liveModeRef.current) startLiveListeningRef.current?.();
     } finally {
       setIsLoading(false);
     }
   };
+
+  handleDetectiveTurnRef.current = handleDetectiveTurn;
 
   const generateNewCase = async () => {
     setIsGeneratingCase(true);
@@ -437,16 +494,19 @@ export default function NoirStory() {
           </div>}
           {gameState === 'playing' ? (
             <form className="composer" onSubmit={event => { event.preventDefault(); handleDetectiveTurn(customInput); }}>
-              <input value={customInput} onChange={event => setCustomInput(event.target.value)} disabled={isLoading} placeholder={selectedEvidence ? 'Question the suspect about this evidence…' : 'Type your question or statement…'} />
+              <button className={`gold-button ${isLiveMode ? 'live-active' : ''}`} type="button" onClick={toggleLiveMode} disabled={isLoading && !isLiveMode} aria-pressed={isLiveMode} title={isLiveMode ? 'Stop hands-free conversation' : 'Start hands-free conversation'}>
+                {isLiveMode ? <MicOff size={15} /> : <Mic size={15} />} {isLiveMode ? 'LIVE ON · STOP' : 'LIVE TALK'}
+              </button>
+              <input value={customInput} onChange={event => setCustomInput(event.target.value)} disabled={isLoading || isLiveMode} placeholder={isLiveMode ? 'Listening… speak to question the suspect' : selectedEvidence ? 'Question the suspect about this evidence…' : 'Type your question or statement…'} />
               <button
                 className="icon-button"
                 type="button"
                 title={isListening ? 'Stop voice input' : 'Speak your question'}
                 aria-label={isListening ? 'Stop voice input' : 'Speak your question'}
-                onClick={startVoiceInput}
-                disabled={isLoading}
-              >{isListening ? <MicOff size={17} /> : <Mic size={17} />}</button>
-              <button className="gold-button" type="submit" disabled={isLoading || !customInput.trim()}><Send size={15} /> Ask</button>
+                onClick={() => startVoiceInput(false)}
+                disabled={isLoading || isLiveMode}
+              >{isListening && !isLiveMode ? <MicOff size={17} /> : <Mic size={17} />}</button>
+              {!isLiveMode && <button className="gold-button" type="submit" disabled={isLoading || !customInput.trim()}><Send size={15} /> Ask</button>}
             </form>
           ) : (
             <section className={`case-completion ${gameState}`} aria-live="polite">
