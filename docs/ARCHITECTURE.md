@@ -13,7 +13,7 @@ target architecture, not evidence that each component is already implemented.
    Patience, Suspicion, and progression.
 4. The narrative adapter may request AI dialogue using server-side credentials.
 5. A response validator checks schema, length, allowed actions, and transitions.
-6. The server persists the validated result and returns a safe response.
+6. The browser stores a versioned local snapshot and returns to it after refresh. This is device-local persistence, not cloud persistence.
 7. If the AI provider is unavailable, a scripted path keeps the case playable.
 
 ## Trust boundaries
@@ -28,9 +28,9 @@ target architecture, not evidence that each component is already implemented.
 
 - A clue is not discovered merely because it exists in the case dataset.
 - Clues become available only after their unlock conditions are satisfied.
-- The server is authoritative for Patience, Suspicion, flags, and progression.
+- The current prototype does not yet provide a fully server-authoritative session; client-supplied state must be revalidated before any public competitive mode.
 - Replaying a request must not duplicate irreversible state changes.
-- Case history must survive refresh and load from persistent storage.
+- Case history currently survives refresh in browser local storage; authenticated cloud persistence is not yet implemented.
 - AI may suggest narrative content, but deterministic rules decide validity.
 
 ## Initial implementation sequence
