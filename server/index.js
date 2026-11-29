@@ -14,8 +14,17 @@ const ALLOWED_ORIGIN = process.env.CLIENT_ORIGIN;
 
 app.use(helmet());
 const allowedOrigins = ALLOWED_ORIGIN ? ALLOWED_ORIGIN.split(',').map(v => v.trim()).filter(Boolean) : [];
-// Same-origin browser requests do not need CORS headers. Recognize them explicitly
-// so a missing CLIENT_ORIGIN cannot accidentally break the single-origin Render app.
+// Same-origin browser requests do not need CORS headers. Skip the CORS
+// middleware for them, while retaining the explicit allowlist for cross-origin calls.
+const corsMiddleware = cors({
+  origin(origin, callback) {
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.includes(origin)) return callback(null, true);
+    const localDevOrigin = /^http:\/\/localhost:(5173|4173)$/.test(origin);
+    if (!ALLOWED_ORIGIN && process.env.NODE_ENV !== 'production' && localDevOrigin) return callback(null, true);
+    return callback(new Error('Origin is not allowed by this API.'));
+  }
+});
 app.use((req, res, next) => {
   const origin = req.get('origin');
   if (!origin) return next();
@@ -28,19 +37,10 @@ app.use((req, res, next) => {
       return next();
     }
   } catch {
-    // Invalid Origin values are rejected by the allowlist middleware below.
+    // Invalid Origin values are rejected by the CORS allowlist middleware.
   }
-  next();
+  return corsMiddleware(req, res, next);
 });
-app.use(cors({
-  origin(origin, callback) {
-    if (!origin) return callback(null, true);
-    if (allowedOrigins.includes(origin)) return callback(null, true);
-    const localDevOrigin = /^http:\/\/localhost:(5173|4173)$/.test(origin);
-    if (!ALLOWED_ORIGIN && process.env.NODE_ENV !== 'production' && localDevOrigin) return callback(null, true);
-    return callback(new Error('Origin is not allowed by this API.'));
-  }
-}));
 app.use(express.json({ limit: '64kb' }));
 app.use('/api/', rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }));
 
