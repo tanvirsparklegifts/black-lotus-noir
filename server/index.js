@@ -151,8 +151,8 @@ function buildFallbackDialogue({ message, evidence, presentedIds, newlyUnlocked,
   ];
   const match = categories.find(([pattern]) => pattern.test(q));
   const options = match ? match[1] : ["What makes you so certain, Detective?", "You are asking me to fill gaps in a story you have not proved.", "Show me which part of my statement contradicts the facts."];
-  if (newlyUnlocked) return \`I recognize the \${newlyUnlocked.name}. It was moved after the shipment, but I never signed the transfer.\`;
-  if (shown.length && /\b(evidence|proof|ledger|manifest|receipt|cigarette|matchbook|watch|key|statement)\b/.test(q)) return \`I see the \${shown[shown.length - 1].name}. It does not prove I committed the crime. Someone could have planted it.\`;
+  if (newlyUnlocked) return `I recognize the ${newlyUnlocked.name}. It was moved after the shipment, but I never signed the transfer.`;
+  if (shown.length && /\b(evidence|proof|ledger|manifest|receipt|cigarette|matchbook|watch|key|statement)\b/.test(q)) return `I see the ${shown[shown.length - 1].name}. It does not prove I committed the crime. Someone could have planted it.`;
   return options[(Math.max(1, turnCount) - 1) % options.length];
 }
 
