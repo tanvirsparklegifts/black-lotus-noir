@@ -44,3 +44,11 @@ test('confession is rejected until core evidence set is discovered', () => {
   assert.equal(canConfess(true, evidence, ['a','b'], null), false);
   assert.equal(canConfess(true, evidence, ['a','b'], 'c'), true);
 });
+
+test('offline case selection rotates away from the active case', async () => {
+  const { selectFallbackCase } = await import('./game-engine.js');
+  const cases = [{ id: 'case-a' }, { id: 'case-b' }];
+  assert.equal(selectFallbackCase(cases, 'case-a').id, 'case-b');
+  assert.equal(selectFallbackCase(cases, 'unknown').id, 'case-a');
+  assert.equal(selectFallbackCase([], 'case-a'), null);
+});
