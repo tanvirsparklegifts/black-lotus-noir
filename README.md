@@ -75,6 +75,12 @@ Without a Gemini key, the app supplies a deterministic demo case and a scripted 
 - [ ] Complete real-browser audio testing.
 - [ ] Add authentication, privacy controls, and production deployment review.
 
+## Creator and product direction
+
+**Created &amp; architected by Md Tanvir Ahammed Tonmoy** — Founder & Product Architect.
+
+BLACK LOTUS / NOIR is an independent interactive mystery experience developed with AI-assisted tools under the creator's product direction and architecture. The BLACK LOTUS identity remains the focus of the experience; creator attribution is intentionally present but understated.
+
 ## Ownership and contributions
 
 See [LICENSE](LICENSE), [TRADEMARKS.md](TRADEMARKS.md), and [SECURITY.md](SECURITY.md). No trademark registration is claimed by this repository.
