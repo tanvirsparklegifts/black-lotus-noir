@@ -81,6 +81,14 @@ Without a Gemini key, the app supplies a deterministic demo case and a scripted 
 - [ ] Complete real-browser audio testing.
 - [ ] Add authentication, privacy controls, and production deployment review.
 
+## Privacy, terms, and release status
+
+- [Privacy notice draft](docs/PRIVACY.md) — describes current browser-local storage and server / optional AI-provider processing; not yet legally approved.
+- [Terms of use draft](docs/TERMS.md) — requires operator and jurisdiction-specific legal review before publication.
+- [Release readiness checklist](docs/RELEASE_CHECKLIST.md) — current evidence, blockers, and release gates.
+
+These documents are working drafts, not a declaration that the product has completed privacy, legal, security, or production review. The current status remains **early access**.
+
 ## Creator and product direction
 
 **Created &amp; architected by Md Tanvir Ahammed Tonmoy** — Founder & Product Architect.
