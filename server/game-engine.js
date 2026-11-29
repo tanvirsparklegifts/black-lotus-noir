@@ -12,6 +12,8 @@ export function resolveClueDisclosure(requestedClue, evidence, discoveredIds, pr
   if (!requestedClue || !Array.isArray(evidence)) return null;
   if (!Array.isArray(presentedIds) || presentedIds.length === 0) return null;
   const alreadyFound = new Set(Array.isArray(discoveredIds) ? discoveredIds : []);
+  const validPresentation = presentedIds.some(id => evidence.some(item => item.id === id && (item.discovered === true || alreadyFound.has(id))));
+  if (!validPresentation) return null;
   const wanted = String(requestedClue).trim().toLocaleLowerCase();
   const match = evidence.find(item =>
     !alreadyFound.has(item.id) &&
@@ -23,7 +25,8 @@ export function resolveClueDisclosure(requestedClue, evidence, discoveredIds, pr
 
 export function canConfess(isConfessed, evidence, discoveredIds, newlyUnlockedId) {
   if (isConfessed !== true) return false;
-  const found = new Set([...(Array.isArray(discoveredIds) ? discoveredIds : []), ...(newlyUnlockedId ? [newlyUnlockedId] : [])]);
-  const total = Array.isArray(evidence) ? evidence.length : 0;
+  const knownIds = new Set(Array.isArray(evidence) ? evidence.map(item => item.id) : []);
+  const found = new Set([...(Array.isArray(discoveredIds) ? discoveredIds.filter(id => knownIds.has(id)) : []), ...(newlyUnlockedId && knownIds.has(newlyUnlockedId) ? [newlyUnlockedId] : [])]);
+  const total = knownIds.size;
   return total === 0 || found.size >= Math.min(2, total);
 }
