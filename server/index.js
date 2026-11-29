@@ -12,7 +12,16 @@ const TTS_MODEL = process.env.GEMINI_TTS_MODEL || 'gemini-2.5-flash-preview-tts'
 const ALLOWED_ORIGIN = process.env.CLIENT_ORIGIN;
 
 app.use(helmet());
-app.use(cors({ origin: ALLOWED_ORIGIN ? ALLOWED_ORIGIN.split(',').map(v => v.trim()) : true }));
+const allowedOrigins = ALLOWED_ORIGIN ? ALLOWED_ORIGIN.split(',').map(v => v.trim()).filter(Boolean) : [];
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.includes(origin)) return callback(null, true);
+    const localDevOrigin = /^http:\/\/localhost:(5173|4173)$/.test(origin);
+    if (!ALLOWED_ORIGIN && process.env.NODE_ENV !== 'production' && localDevOrigin) return callback(null, true);
+    return callback(new Error('Origin is not allowed by this API.'));
+  }
+}));
 app.use(express.json({ limit: '64kb' }));
 app.use('/api/', rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }));
 
@@ -32,6 +41,28 @@ const demoCase = {
     { id: 'ev-c', name: 'Dockworker Statement', description: 'A dockworker recalls a midnight meeting with Cross.' }
   ]
 };
+
+function pcm16ToWavBase64(base64Pcm, sampleRate = 24000) {
+  const pcm = Buffer.from(base64Pcm, 'base64');
+  const header = Buffer.alloc(44);
+  const channels = 1;
+  const bitsPerSample = 16;
+  const byteRate = sampleRate * channels * bitsPerSample / 8;
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + pcm.length, 4);
+  header.write('WAVE', 8);
+  header.write('fmt ', 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(channels, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(byteRate, 28);
+  header.writeUInt16LE(channels * bitsPerSample / 8, 32);
+  header.writeUInt16LE(bitsPerSample, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([header, pcm]).toString('base64');
+}
 
 function boundedText(value, max = 3000) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
@@ -196,7 +227,8 @@ app.post('/api/tts', async (req, res) => {
     });
     const audio = result?.candidates?.[0]?.content?.parts?.find(part => part.inlineData)?.inlineData;
     if (!audio?.data) throw new Error('TTS provider returned no audio.');
-    res.json({ audioBase64: audio.data, mimeType: audio.mimeType || 'audio/L16;rate=24000' });
+    const sampleRate = Number(audio.mimeType?.match(/rate=(\\d+)/)?.[1] || 24000);
+    res.json({ audioBase64: pcm16ToWavBase64(audio.data, sampleRate), mimeType: 'audio/wav' });
   } catch (error) {
     res.status(502).json({ error: error.message || 'Voice generation failed.' });
   }
