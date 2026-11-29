@@ -127,6 +127,42 @@ app.post('/api/interrogate', async (req, res) => {
     const history = normalizeHistory(req.body?.history);
     if (!history.length) return res.status(400).json({ error: 'A detective message is required.' });
 
+    const evidence = normalizeEvidence(caseData.evidence);
+    const discoveredIds = Array.isArray(state.discoveredEvidenceIds) ? state.discoveredEvidenceIds.slice(0, 8) : [];
+    const presentedIds = Array.isArray(state.presentedEvidenceIds) ? state.presentedEvidenceIds.slice(0, 8) : [];
+
+    if (!GEMINI_API_KEY) {
+      const latestMessage = history.at(-1)?.parts?.[0]?.text || '';
+      const nextLocked = evidence.find(item => !item.discovered && !discoveredIds.includes(item.id));
+      const candidateClue = presentedIds.length > 0 && nextLocked ? nextLocked.name : '';
+      const newlyUnlocked = resolveClueDisclosure(candidateClue, evidence, discoveredIds, presentedIds);
+      const wantsConfession = /\\b(confess|confession|truth|admit|tell me)\\b/i.test(latestMessage);
+      const response = normalizeInterrogation({
+        dialogue: newlyUnlocked
+          ? `Vance studies the evidence, then his composure slips. “There is something else you should know about ${newlyUnlocked.name}. I was hoping you would never find it.”`
+          : wantsConfession && canConfess(true, evidence, discoveredIds, null)
+            ? 'Vance lowers his eyes. “All right, Detective. I will tell you everything.”'
+            : 'Vance taps ash into the tray. “You have not given me a reason to change my story, Detective. Show me something that connects me to the shipment.”',
+        action: newlyUnlocked ? 'His fingers tighten around the edge of the desk.' : 'He avoids your gaze for a moment.',
+        patienceDelta: -2,
+        suspicionDelta: 3,
+        emotionalState: newlyUnlocked ? 'Uneasy' : 'Guarded',
+        clueDisclosed: newlyUnlocked?.name || '',
+        isConfessed: wantsConfession && canConfess(true, evidence, discoveredIds, newlyUnlocked?.id),
+        suggestedChoices: [
+          'Press him on the newly revealed evidence.',
+          'Ask who else had access to the shipment records.',
+          'Demand the complete truth.'
+        ]
+      });
+      response.isConfessed = wantsConfession && canConfess(true, evidence, discoveredIds, newlyUnlocked?.id);
+      return res.json({
+        response,
+        newlyUnlockedEvidence: newlyUnlocked ? { id: newlyUnlocked.id, name: newlyUnlocked.name, description: newlyUnlocked.description } : null,
+        mode: 'scripted-fallback'
+      });
+    }
+
     const systemPrompt = `You are roleplaying as ${boundedText(caseData.suspectName, 80) || 'the suspect'} (${boundedText(caseData.suspectTitle, 100)}) in a 1940s film-noir interrogation game.
 Case: ${boundedText(caseData.title, 120)}
 Setting: ${boundedText(caseData.setting, 180)}
@@ -161,9 +197,6 @@ Stay in character with concise, sharp noir dialogue. Do not disclose the hidden 
       }
     });
     const response = normalizeInterrogation(parseModelJson(result));
-    const evidence = normalizeEvidence(caseData.evidence);
-    const discoveredIds = Array.isArray(state.discoveredEvidenceIds) ? state.discoveredEvidenceIds.slice(0, 8) : [];
-    const presentedIds = Array.isArray(state.presentedEvidenceIds) ? state.presentedEvidenceIds.slice(0, 8) : [];
     const newlyUnlocked = resolveClueDisclosure(response.clueDisclosed, evidence, discoveredIds, presentedIds);
     response.clueDisclosed = newlyUnlocked?.name || '';
     response.isConfessed = canConfess(response.isConfessed, evidence, discoveredIds, newlyUnlocked?.id);
