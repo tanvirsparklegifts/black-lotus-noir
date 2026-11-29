@@ -120,6 +120,50 @@ test('same-origin browser requests work even when their origin is not separately
   assert.equal((await response.json()).status, 'ok');
 });
 
+test('offline case can unlock the final exhibit and then reach a confession', async () => {
+  const caseData = {
+    title: 'A Test in the Rain',
+    suspectName: 'Morgan Vale',
+    evidence: [
+      { id: 'ex-1', name: 'Harbor Ledger', description: 'A cargo ledger.' },
+      { id: 'ex-2', name: 'Brass Key', description: 'A key from the dock office.' },
+      { id: 'ex-3', name: 'Sealed Letter', description: 'A letter linking the suspect to the shipment.' }
+    ]
+  };
+  const unlockResponse = await fetch(`${baseUrl}/api/interrogate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      caseData,
+      state: {
+        discoveredEvidenceIds: ['ex-1', 'ex-2'],
+        presentedEvidenceIds: ['ex-1']
+      },
+      history: [{ speaker: 'detective', text: 'Explain the ledger.' }]
+    })
+  });
+  assert.equal(unlockResponse.status, 200);
+  const unlockData = await unlockResponse.json();
+  assert.equal(unlockData.newlyUnlockedEvidence.id, 'ex-3');
+  assert.equal(unlockData.response.isConfessed, false);
+
+  const confessionResponse = await fetch(`${baseUrl}/api/interrogate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      caseData,
+      state: {
+        discoveredEvidenceIds: ['ex-1', 'ex-2', 'ex-3'],
+        presentedEvidenceIds: ['ex-1']
+      },
+      history: [{ speaker: 'detective', text: 'Now tell me the truth and confess.' }]
+    })
+  });
+  assert.equal(confessionResponse.status, 200);
+  const confessionData = await confessionResponse.json();
+  assert.equal(confessionData.response.isConfessed, true);
+});
+
 test('unapproved browser origins receive a safe 403 JSON response', async () => {
   const response = await fetch(`${baseUrl}/api/health`, {
     headers: { Origin: 'https://untrusted.example' }
