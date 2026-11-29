@@ -355,6 +355,11 @@ export default function NoirStory() {
         </footer>
       </section>
 
+      <footer className="creator-credit" aria-label="Creator credits">
+        <span className="creator-mark">BL</span>
+        <span className="creator-copy">A NOIR EXPERIENCE BY <strong>TONMOY</strong><small>Created &amp; architected by Md Tanvir Ahammed Tonmoy · AI-assisted development</small></span>
+      </footer>
+
       {isNotebookOpen && <div className="overlay" onClick={() => setIsNotebookOpen(false)}>
         <aside className="drawer" onClick={event => event.stopPropagation()}>
           <div className="drawer-head"><h2><BookOpen size={18} /> CASE FILE</h2><button onClick={() => setIsNotebookOpen(false)}><X /></button></div>
