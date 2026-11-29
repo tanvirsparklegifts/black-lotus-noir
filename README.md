@@ -19,7 +19,7 @@ BLACK LOTUS is an independent product initiative under EliteAxis Global. NOIR fo
 
 - React + Vite web application with responsive noir interface.
 - Express API for interrogation, case generation, and text-to-speech.
-- Gemini API credentials kept on the server, never in browser source.
+- Optional Gemini API credentials kept on the server, never in browser source; device-native speech is the no-key audio fallback.
 - Two rotating, hand-authored demo cases when no Gemini key is configured; the core loop does not require a paid AI key.
 - Bounded AI response fields and request rate limiting.
 - Normalized evidence inventories, unique safe exhibit IDs, and filtered client evidence references.
@@ -37,7 +37,7 @@ This repository is dedicated to BLACK LOTUS / NOIR. It is separate from AETHERON
 | Web client | React, Vite, responsive CSS |
 | API service | Node.js, Express |
 | Narrative adapter | Server-side Gemini API integration |
-| Audio | Gemini TTS proxy |
+| Audio | Gemini TTS proxy when configured; browser-native speech fallback without a key |
 | Game state | Versioned browser-local saves; API validates evidence unlocks and confession gates |
 | Quality | Node test runner and GitHub Actions CI |
 
@@ -51,7 +51,7 @@ Requirements: Node.js 20 or newer.
 4. Start both services: `npm run dev`
 5. Open the Vite local URL shown in the terminal.
 
-Without a Gemini key, the app supplies a deterministic demo case and a scripted interrogation fallback, so the core loop remains playable. Gemini-generated dialogue and voice require a valid server-side key.
+Without a Gemini key, the app supplies a deterministic demo case and a scripted interrogation fallback, so the core loop remains playable. Gemini-generated dialogue and cinematic Gemini voice require a valid server-side key. The voice toggle can still use the browser/device's built-in speech engine without a key; voice availability and quality depend on the device.
 
 ## Security baseline
 
@@ -87,7 +87,7 @@ Without a Gemini key, the app supplies a deterministic demo case and a scripted 
 - [x] Add a second offline noir case and rotate between demo cases without a paid AI provider.
 - [ ] Add authenticated cloud saves and account isolation.
 - [x] Normalize Gemini PCM speech output to WAV for browser playback.
-- [ ] Complete real-browser audio testing.
+- [ ] Complete real-browser audio testing for Gemini TTS and device-native speech fallback.
 - [ ] Add authentication, privacy controls, and production deployment review.
 
 ## Privacy, terms, and release status
