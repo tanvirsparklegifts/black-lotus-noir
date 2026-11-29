@@ -41,7 +41,7 @@ Requirements: Node.js 20 or newer.
 4. Start both services: `npm run dev`
 5. Open the Vite local URL shown in the terminal.
 
-Without a Gemini key, the case generator supplies a deterministic demo case. AI interrogation and voice require a valid server-side key.
+Without a Gemini key, the app supplies a deterministic demo case and a scripted interrogation fallback, so the core loop remains playable. Gemini-generated dialogue and voice require a valid server-side key.
 
 ## Security baseline
 
