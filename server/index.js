@@ -139,7 +139,7 @@ function parseModelJson(result) {
 
 function buildFallbackDialogue({ message, evidence, presentedIds, newlyUnlocked, turnCount, language = 'auto' }) {
   const q = String(message || '').toLowerCase();
-  const isBangla = /^bn(?:-|$)/i.test(language) || /[\\u0980-\\u09FF]/.test(q);
+  const isBangla = /^bn(?:-|$)/i.test(language) || /[ঀ-৿]/.test(q);
   if (isBangla) {
     const shown = evidence.filter(item => presentedIds.includes(item.id));
     if (newlyUnlocked) return `আমি ${newlyUnlocked.name} চিনতে পারছি। চালান পাঠানোর পর এটি সরানো হয়েছিল, তবে স্থানান্তরের কাগজে আমার স্বাক্ষর নেই।`;
