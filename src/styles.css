@@ -183,3 +183,49 @@
 @media(max-width:760px){
  .workspace-actions .case-file-link{grid-column:auto!important;grid-row:auto!important}
 }
+
+/* Compact, palette-matched voice controls */
+.voice-role-control{
+  display:inline-flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:4px;
+  min-width:76px;
+  padding:5px 8px;
+  border:1px solid #493824;
+  border-radius:5px;
+  background:linear-gradient(145deg,#19140e,#0d0b09);
+  color:#b8945c;
+  font:600 7px/1.1 'DM Mono',monospace;
+  letter-spacing:.13em;
+  white-space:nowrap;
+}
+.voice-role-control select{
+  display:block;
+  width:100%;
+  max-width:150px;
+  min-width:0;
+  margin:0;
+  padding:3px 17px 3px 5px;
+  border:1px solid #5a452b;
+  border-radius:3px;
+  outline:none;
+  background:#100e0b;
+  color:#c9a36b;
+  font:500 9px/1.25 'DM Sans',sans-serif;
+  letter-spacing:.01em;
+  cursor:pointer;
+}
+.voice-role-control select:focus-visible{
+  border-color:#b98b4a;
+  box-shadow:0 0 0 2px #b98b4a25;
+}
+.voice-role-control select option{
+  background:#100e0b;
+  color:#c9a36b;
+}
+@media(max-width:760px){
+  .voice-role-control{min-width:0;padding:5px 6px;font-size:7px}
+  .voice-role-control select{max-width:100%;font-size:9px}
+}
