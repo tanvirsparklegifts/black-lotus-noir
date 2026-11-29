@@ -1,4 +1,5 @@
 export const SAVE_KEY = 'black-lotus-noir-save-v1';
+export const ARCHIVE_KEY = 'black-lotus-noir-archive-v1';
 
 export function loadGame(storage = globalThis.localStorage) {
   try {
@@ -23,4 +24,18 @@ export function saveGame(value, storage = globalThis.localStorage) {
 
 export function clearGame(storage = globalThis.localStorage) {
   try { storage?.removeItem(SAVE_KEY); return true; } catch { return false; }
+}
+
+export function loadArchive(storage = globalThis.localStorage) {
+  try { const value = JSON.parse(storage?.getItem(ARCHIVE_KEY) || '[]'); return Array.isArray(value) ? value : []; } catch { return []; }
+}
+
+export function saveArchive(items, storage = globalThis.localStorage) {
+  try { storage?.setItem(ARCHIVE_KEY, JSON.stringify(items.slice(0, 40))); return true; } catch { return false; }
+}
+
+export function upsertArchive(item, storage = globalThis.localStorage) {
+  const items = loadArchive(storage);
+  const next = [item, ...items.filter(entry => entry.id !== item.id)].slice(0, 40);
+  return saveArchive(next, storage);
 }
