@@ -306,7 +306,33 @@ export default function NoirStory() {
           <div className="portrait-light" />
           <div className="portrait-glow" />
           <div className="portrait-stamp">PERSON OF INTEREST <span>NO. 014</span></div>
-          <div className="avatar"><User size={70} /></div>
+          <div className="character-portrait" role="img" aria-label={`Cinematic portrait of ${currentCase.suspectName}`}>
+            <div className="portrait-halo" />
+            <svg viewBox="0 0 240 190" aria-hidden="true" className="character-art">
+              <defs>
+                <linearGradient id="coat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#665039"/><stop offset=".48" stopColor="#211b16"/><stop offset="1" stopColor="#090909"/></linearGradient>
+                <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d0ad7e"/><stop offset="1" stopColor="#72563d"/></linearGradient>
+                <linearGradient id="hat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#51402e"/><stop offset="1" stopColor="#100e0c"/></linearGradient>
+                <filter id="portraitShadow"><feGaussianBlur stdDeviation="5"/></filter>
+              </defs>
+              <ellipse cx="120" cy="177" rx="82" ry="12" fill="#000" opacity=".65" filter="url(#portraitShadow)"/>
+              <path d="M43 190 Q48 133 83 121 L104 111 137 111 160 122 Q195 137 201 190Z" fill="url(#coat)" stroke="#92734b" strokeOpacity=".5"/>
+              <path d="M91 115 L119 151 148 115 137 108 103 108Z" fill="#d6c2a0"/>
+              <path d="M108 119 L120 151 133 119 126 112 115 112Z" fill="#21170f"/>
+              <path d="M95 58 Q95 25 122 25 Q151 27 151 62 L147 99 Q139 119 120 122 Q99 117 92 96Z" fill="url(#skin)"/>
+              <path d="M90 66 Q87 37 106 25 Q135 11 154 35 L164 60 143 52 130 43 111 54Z" fill="#191512"/>
+              <path d="M88 55 Q116 43 156 54 L175 63 Q139 72 87 65Z" fill="url(#hat)" stroke="#8d6b3e" strokeWidth="2"/>
+              <path d="M100 78 Q108 72 116 78 M130 78 Q138 72 146 78" fill="none" stroke="#35271c" strokeWidth="3" strokeLinecap="round"/>
+              <path d="M119 79 L114 94 123 96" fill="none" stroke="#76573b" strokeWidth="2" strokeLinecap="round"/>
+              <path d="M108 105 Q121 111 136 103" fill="none" stroke="#4b3024" strokeWidth="2.5" strokeLinecap="round"/>
+              <path d="M92 85 Q104 92 113 88 M132 88 Q145 92 153 83" fill="none" stroke="#d6b78a" strokeOpacity=".6" strokeWidth="2"/>
+              <path d="M66 143 L91 128 106 190 48 190Z" fill="#30251b"/>
+              <path d="M174 143 L149 128 135 190 193 190Z" fill="#15120f"/>
+              <path d="M113 151 L120 164 128 151" fill="none" stroke="#b18a54" strokeWidth="2"/>
+              <circle cx="120" cy="139" r="3" fill="#d4a45c"/>
+            </svg>
+            <span className="portrait-vignette" />
+          </div>
           <div className="portrait-caption">
             <strong>{currentCase.suspectName}</strong>
             <span>{currentCase.suspectTitle || 'Person of interest'}</span>
@@ -346,11 +372,23 @@ export default function NoirStory() {
               <button className="gold-button" type="submit" disabled={isLoading || !customInput.trim()}><Send size={15} /> Ask</button>
             </form>
           ) : (
-            <div className={`ending ${gameState}`}>
-              {gameState === 'success' ? <CheckCircle2 size={20} /> : <ShieldAlert size={20} />}
-              <div><b>{gameState === 'success' ? 'CONFESSION ACQUIRED' : 'INTERROGATION STALLED'}</b><p>{gameState === 'success' ? 'You backed the suspect into a corner.' : 'The lead has gone cold. Reconsider your strategy.'}</p></div>
-              <button onClick={resetGame}>Replay Case</button>
-            </div>
+            <section className={`case-completion ${gameState}`} aria-live="polite">
+              <div className="completion-eyebrow">{gameState === 'success' ? 'CASE CLOSED · JUSTICE SERVED' : 'CASE FILE · INCONCLUSIVE'}</div>
+              <div className="completion-heading">
+                <span className="completion-seal">{gameState === 'success' ? <CheckCircle2 size={25} /> : <ShieldAlert size={25} />}</span>
+                <div><h2>{gameState === 'success' ? 'CONFESSION SECURED' : 'THE TRAIL GOES COLD'}</h2><p>{gameState === 'success' ? `${currentCase.suspectName} finally gave up the truth.` : 'The suspect has shut down the interrogation. Review the file and try a different line of questioning.'}</p></div>
+              </div>
+              <div className="completion-stats">
+                <div><strong>{discoveredEvidenceIds.length}/{evidenceList.length}</strong><span>Evidence found</span></div>
+                <div><strong>{presentedEvidenceIds.length}</strong><span>Items presented</span></div>
+                <div><strong>{discoveredClues.length}</strong><span>Clues uncovered</span></div>
+              </div>
+              <div className="completion-verdict"><span>FINAL DOSSIER</span><p>{gameState === 'success' ? currentCase.secretTruth : `The case concerning ${currentCase.suspectName} remains unresolved. Your collected evidence is preserved in this browser session.`}</p></div>
+              <div className="completion-actions">
+                <button className="case-file-link" onClick={() => setIsNotebookOpen(true)}><BookOpen size={14} /> REVIEW EVIDENCE</button>
+                <button className="gold-button" onClick={resetGame}><RefreshCw size={14} /> REPLAY CASE</button>
+              </div>
+            </section>
           )}
         </footer>
       </section>
@@ -364,16 +402,23 @@ export default function NoirStory() {
         <aside className="drawer" onClick={event => event.stopPropagation()}>
           <div className="drawer-head"><h2><BookOpen size={18} /> CASE FILE</h2><button onClick={() => setIsNotebookOpen(false)}><X /></button></div>
           <div className="dossier"><b>BACKGROUND DOSSIER</b><p>{currentCase.background}</p></div>
-          <h3>AVAILABLE EVIDENCE</h3>
-          {evidenceList.map(item => {
-            const isDiscovered = discoveredEvidenceIds.includes(item.id);
-            return <article className={`evidence ${isDiscovered ? '' : 'locked'}`} key={item.id}>
-              <b>{isDiscovered ? item.name : 'Undisclosed evidence'}</b>
-              <p>{isDiscovered ? item.description : 'This evidence is locked. Question the suspect and connect the known evidence to uncover it.'}</p>
-              {isDiscovered && <button onClick={() => { setSelectedEvidence(item); setIsNotebookOpen(false); }}>Present evidence</button>}
-            </article>;
-          })}
-          <h3>INTERROGATION DISCOVERIES</h3>
+          <div className="board-heading"><div><span>FIELD INVESTIGATION</span><h3>EVIDENCE BOARD</h3></div><div className="board-count">{discoveredEvidenceIds.length} / {evidenceList.length}<small>RECOVERED</small></div></div>
+          <div className="evidence-board">
+            {evidenceList.map((item, index) => {
+              const isDiscovered = discoveredEvidenceIds.includes(item.id);
+              const isPresented = presentedEvidenceIds.includes(item.id);
+              const EvidenceIcon = /photo|photograph|picture|portrait/i.test(item.name) ? Search : /receipt|letter|note|ledger|manifest|document/i.test(item.name) ? FileText : /key|weapon|bullet|shell|metal|case/i.test(item.name) ? ShieldAlert : Flame;
+              return <article className={`evidence-card ${isDiscovered ? 'found' : 'locked'} ${isPresented ? 'presented' : ''}`} key={item.id}>
+                <div className="evidence-card-top"><span className="evidence-index">E-{String(index + 1).padStart(2,'0')}</span><span className="evidence-status">{!isDiscovered ? 'SEALED' : isPresented ? 'PRESENTED' : 'RECOVERED'}</span></div>
+                <div className="evidence-art"><EvidenceIcon size={25} /><span className="evidence-art-stamp">{isDiscovered ? 'EXHIBIT' : 'REDACTED'}</span></div>
+                <b>{isDiscovered ? item.name : 'Undisclosed evidence'}</b>
+                <p>{isDiscovered ? item.description : 'Evidence sealed. Uncover the lead during interrogation.'}</p>
+                {isDiscovered && <button onClick={() => { setSelectedEvidence(item); setIsNotebookOpen(false); }} disabled={isPresented}>{isPresented ? 'Already presented' : 'Present to suspect'}</button>}
+              </article>;
+            })}
+          </div>
+          <div className="board-legend"><span><i className="legend-found" /> Recovered</span><span><i className="legend-presented" /> Presented</span><span><i className="legend-locked" /> Sealed</span></div>
+          <h3 className="discovery-heading">INTERROGATION DISCOVERIES</h3>
           {discoveredClues.length ? discoveredClues.map((clue, i) => <p className="discovered" key={i}>✦ {clue}</p>) : <p className="muted">No secret clues disclosed yet.</p>}
         </aside>
       </div>}
