@@ -28,5 +28,5 @@ export function canConfess(isConfessed, evidence, discoveredIds, newlyUnlockedId
   const knownIds = new Set(Array.isArray(evidence) ? evidence.map(item => item.id) : []);
   const found = new Set([...(Array.isArray(discoveredIds) ? discoveredIds.filter(id => knownIds.has(id)) : []), ...(newlyUnlockedId && knownIds.has(newlyUnlockedId) ? [newlyUnlockedId] : [])]);
   const total = knownIds.size;
-  return total === 0 || found.size >= Math.min(2, total);
+  return total === 0 || found.size >= Math.min(3, total);
 }
