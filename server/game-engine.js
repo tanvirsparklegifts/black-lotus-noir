@@ -57,3 +57,8 @@ export function canConfess(isConfessed, evidence, discoveredIds, newlyUnlockedId
   const total = knownIds.size;
   return total === 0 || found.size >= Math.min(3, total);
 }
+
+export function selectFallbackCase(cases, excludedCaseId) {
+  if (!Array.isArray(cases) || cases.length === 0) return null;
+  return cases.find(item => item?.id !== excludedCaseId) || cases[0];
+}
