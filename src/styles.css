@@ -175,3 +175,11 @@
  .transcript-actions{display:grid;grid-template-columns:1fr 1fr}
  .transcript-actions .case-file-link{justify-content:center;white-space:normal}
 }
+
+
+.archive-filters{display:flex;gap:7px;margin:14px 0;flex-wrap:wrap}
+.archive-filters button{padding:8px 12px;border:1px solid #493824;border-radius:18px;background:#100e0b;color:#a99a82;font:8px 'DM Mono';cursor:pointer}
+.archive-filters button.active{background:#3a2814;border-color:#c0914e;color:#f0d39e}
+@media(max-width:760px){
+ .workspace-actions .case-file-link{grid-column:auto!important;grid-row:auto!important}
+}
