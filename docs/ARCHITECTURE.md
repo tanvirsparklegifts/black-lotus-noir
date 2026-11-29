@@ -28,7 +28,8 @@ target architecture, not evidence that each component is already implemented.
 
 - A clue is not discovered merely because it exists in the case dataset.
 - Clues become available only after their unlock conditions are satisfied.
-- The current prototype does not yet provide a fully server-authoritative session; client-supplied state must be revalidated before any public competitive mode.
+- The API normalizes exhibit records, ignores client-supplied initial-discovery flags, and filters discovered/presented IDs to unique identifiers in the active case inventory.
+- This is input hygiene, not session authority: a client can still forge valid evidence IDs in requests. A server-owned session and signed/opaque state are required before public competitive play.
 - Replaying a request must not duplicate irreversible state changes.
 - Case history currently survives refresh in browser local storage; authenticated cloud persistence is not yet implemented.
 - AI may suggest narrative content, but deterministic rules decide validity.
