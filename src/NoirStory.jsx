@@ -593,7 +593,7 @@ export default function NoirStory() {
                 <div className="archive-card-top"><span>{label}</span><small><Clock size={11} /> {item.updatedAt ? new Date(item.updatedAt).toLocaleString() : 'Saved'}</small></div>
                 <h3>{item.title || 'Untitled case'}</h3><p>Suspect: <b>{item.suspectName || 'Unknown'}</b></p>
                 <p className="archive-preview">{(item.history || []).filter(row => row.speaker === 'detective').slice(-1)[0]?.text || 'No questions recorded yet.'}</p>
-                <div className="archive-card-actions"><button className="gold-button small" onClick={() => resumeArchivedCase(item)}><RotateCcw size={13} /> RESUME</button>{!closed && <button className="case-file-link" onClick={() => { resumeArchivedCase(item); setCaseStatus('closed'); }}>FINISH FILE</button>}</div>
+                <div className="archive-card-actions"><button className="gold-button small" onClick={() => resumeArchivedCase(item)}><RotateCcw size={13} /> RESUME</button>{!closed && item.gameState !== 'playing' && <button className="case-file-link" onClick={() => { resumeArchivedCase(item); setCaseStatus('closed'); }}>FINISH FILE</button>}</div>
               </article>;
             })}
             {!archiveItems.length && <p className="muted">No saved cases yet. Your current investigation will appear here automatically.</p>}
