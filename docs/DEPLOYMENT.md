@@ -8,7 +8,7 @@ Configure these in the hosting provider's server-side environment settings:
 - `GEMINI_API_KEY`: required for Gemini interrogation and TTS. Keep secret.
 - `GEMINI_TEXT_MODEL`: optional; defaults to `gemini-2.5-flash`.
 - `GEMINI_TTS_MODEL`: optional; defaults to `gemini-2.5-flash-preview-tts`.
-- `CLIENT_ORIGIN`: optional comma-separated allowed browser origins.
+- `CLIENT_ORIGIN`: required for a browser-hosted production deployment; comma-separated exact frontend origins (for example, `https://your-app.example.com`). Do not use `*`.
 
 Do not add real credentials to GitHub, frontend environment variables, screenshots, or issue comments.
 
@@ -24,7 +24,7 @@ The app can generate a deterministic demo case without an AI key. Interrogation 
 
 ## Production
 
-Build with `npm run build`, then run `npm start`. The Express server serves the built frontend and API. Set the provider environment variables in the hosting dashboard, not in source control.
+Build with `npm run build`, then run `npm start`. The Express server serves the built frontend and API. Set `NODE_ENV=production`, `CLIENT_ORIGIN` to the exact deployed frontend origin(s), and provider credentials in the hosting dashboard, not in source control. The API rejects browser origins that are not explicitly allowed. If the frontend and API are served from the same origin, set that public origin as well.
 
 ## Limitations before public launch
 
