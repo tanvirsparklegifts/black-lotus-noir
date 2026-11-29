@@ -101,7 +101,7 @@ export default function NoirStory() {
       const data = await apiRequest('/api/tts', { text });
       const binary = atob(data.audioBase64);
       const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
-      const blob = new Blob([bytes], { type: data.mimeType || 'audio/wav' });
+      const blob = new Blob([bytes], { type: data.mimeType === 'audio/wav' ? 'audio/wav' : (data.mimeType || 'audio/wav') });
       const url = URL.createObjectURL(blob);
       audioUrlRef.current = url;
       audioRef.current = new Audio(url);
