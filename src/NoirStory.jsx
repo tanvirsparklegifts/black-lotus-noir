@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { loadGame, saveGame, loadArchive, upsertArchive } from './persistence.js';
 import {
   Volume2, VolumeX, Sparkles, BookOpen, FileText, Send, RefreshCw,
-  CheckCircle2, User, Search, Flame, X, ChevronRight, ShieldAlert, Mic, MicOff, Archive, Clock, RotateCcw
+  CheckCircle2, User, Search, Flame, X, ChevronRight, ShieldAlert, Mic, MicOff, Archive, Clock, RotateCcw, Copy, Download, Languages, MessageSquare, Lightbulb
 } from 'lucide-react';
 
 const DEFAULT_CASE = {
@@ -52,6 +52,9 @@ export default function NoirStory() {
   const savedGame = useRef(loadGame()).current;
   const [archiveItems, setArchiveItems] = useState(() => loadArchive());
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
+  const [isConversationOpen, setIsConversationOpen] = useState(false);
+  const [isSuggestionsOpen, setIsSuggestionsOpen] = useState(false);
+  const [evidenceFilter, setEvidenceFilter] = useState('all');
   const [archiveSearch, setArchiveSearch] = useState('');
   const [caseStatus, setCaseStatus] = useState(savedGame?.caseStatus || 'active');
   const [currentCase, setCurrentCase] = useState(savedGame?.currentCase || DEFAULT_CASE);
@@ -529,7 +532,11 @@ export default function NoirStory() {
         <div className="case-strip">
           <div><span>LOCATION / YEAR</span><strong>{currentCase.setting}</strong></div>
           <div className="case-progress"><span>CASE EVIDENCE</span><strong>{discoveredEvidenceIds.length} <i>/</i> {evidenceList.length} DISCOVERED</strong><div className="progress-track"><i style={{ width: `${evidenceList.length ? (discoveredEvidenceIds.length / evidenceList.length) * 100 : 0}%` }} /></div></div>
-          <button className="case-file-link" onClick={() => setIsNotebookOpen(true)}><BookOpen size={14} /> OPEN DOSSIER</button>
+          <div className="workspace-actions">
+            <button className="case-file-link" onClick={() => setIsConversationOpen(true)}><MessageSquare size={14} /> CONVERSATIONS</button>
+            <button className="case-file-link" onClick={() => setIsSuggestionsOpen(true)}><Lightbulb size={14} /> AI SUGGESTIONS</button>
+            <button className="case-file-link" onClick={() => setIsNotebookOpen(true)}><BookOpen size={14} /> OPEN DOSSIER</button>
+          </div>
         </div>
 
         <div className="conversation">
@@ -550,9 +557,6 @@ export default function NoirStory() {
         <footer className="controls">
           {error && <div className="error-banner">{error}<button onClick={() => setError('')}><X size={14} /></button></div>}
           {selectedEvidence && <div className="selected-evidence"><FileText size={14} /> Presenting: <b>{selectedEvidence.name}</b><button onClick={() => setSelectedEvidence(null)}><X size={14} /></button></div>}
-          {gameState === 'playing' && !isLoading && <div className="choices">
-            {suggestedChoices.map((choice, index) => <button key={index} className="choice" onClick={() => handleDetectiveTurn(choice)}><ChevronRight size={14} />{choice}</button>)}
-          </div>}
           {gameState === 'playing' ? (
             <form className="composer" onSubmit={event => { event.preventDefault(); handleDetectiveTurn(customInput); }}>
               <button className={`gold-button ${isLiveMode ? 'live-active' : ''}`} type="button" onClick={toggleLiveMode} disabled={isLoading && !isLiveMode} aria-pressed={isLiveMode} title={isLiveMode ? 'Stop hands-free conversation' : 'Start hands-free conversation'}>
@@ -592,6 +596,35 @@ export default function NoirStory() {
         </footer>
       </section>
 
+      {isConversationOpen && <div className="overlay" onClick={() => setIsConversationOpen(false)}>
+        <aside className="drawer conversation-drawer" onClick={event => event.stopPropagation()}>
+          <div className="drawer-head"><h2><MessageSquare size={18} /> CONVERSATION RECORD</h2><button onClick={() => setIsConversationOpen(false)}><X /></button></div>
+          <p className="muted">Complete transcript · {history.length} entries · {currentCase.suspectName}</p>
+          <div className="transcript-actions">
+            <button className="case-file-link" onClick={() => navigator.clipboard?.writeText(history.map(row => `${row.speaker.toUpperCase()}: ${row.text}`).join('\n\n'))}><Copy size={13} /> COPY FULL TRANSCRIPT</button>
+            <button className="case-file-link" onClick={() => { const text = history.map(row => `${row.speaker.toUpperCase()}: ${row.text}`).join('\n\n'); const blob = new Blob([text], { type: 'text/plain;charset=utf-8' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `${currentCase.id}-transcript.txt`; a.click(); URL.revokeObjectURL(url); }}><Download size={13} /> EXPORT .TXT</button>
+          </div>
+          <div className="transcript-list">
+            {history.map((entry, index) => <article className={`transcript-entry ${entry.speaker}`} key={index}>
+              <div className="transcript-entry-head"><b>{entry.speaker === 'detective' ? 'DETECTIVE' : entry.speaker === 'suspect' ? currentCase.suspectName : 'CASE NARRATOR'}</b><button title="Copy this entry" onClick={() => navigator.clipboard?.writeText(entry.text)}><Copy size={12} /></button></div>
+              <p>{entry.text}</p>
+              {entry.clue && <small>CLUE: {entry.clue}</small>}
+            </article>)}
+          </div>
+        </aside>
+      </div>}
+
+      {isSuggestionsOpen && <div className="overlay" onClick={() => setIsSuggestionsOpen(false)}>
+        <aside className="drawer suggestions-drawer" onClick={event => event.stopPropagation()}>
+          <div className="drawer-head"><h2><Lightbulb size={18} /> INVESTIGATIVE SUGGESTIONS</h2><button onClick={() => setIsSuggestionsOpen(false)}><X /></button></div>
+          <p className="muted">Contextual prompts based on the current case. Choose one to send it to the suspect.</p>
+          <div className="suggestion-list">
+            {suggestedChoices.map((choice, index) => <button key={index} className="suggestion-card" onClick={() => { setIsSuggestionsOpen(false); handleDetectiveTurn(choice); }}><span>LEAD 0{index + 1}</span><p>{choice}</p><small>USE THIS QUESTION <ChevronRight size={12} /></small></button>)}
+          </div>
+          <p className="suggestion-note">Suggestions are prompts—not evidence or conclusions. Verify every lead against the dossier.</p>
+        </aside>
+      </div>}
+
       {isArchiveOpen && <div className="overlay" onClick={() => setIsArchiveOpen(false)}>
         <aside className="drawer archive-drawer" onClick={event => event.stopPropagation()}>
           <div className="drawer-head"><h2><Archive size={18} /> CASE ARCHIVE</h2><button onClick={() => setIsArchiveOpen(false)}><X /></button></div>
@@ -625,18 +658,21 @@ export default function NoirStory() {
         <aside className="drawer" onClick={event => event.stopPropagation()}>
           <div className="drawer-head"><h2><BookOpen size={18} /> CASE FILE</h2><button onClick={() => setIsNotebookOpen(false)}><X /></button></div>
           <div className="dossier"><b>BACKGROUND DOSSIER</b><p>{currentCase.background}</p></div>
-          <div className="board-heading"><div><span>FIELD INVESTIGATION</span><h3>EVIDENCE BOARD</h3></div><div className="board-count">{discoveredEvidenceIds.length} / {evidenceList.length}<small>RECOVERED</small></div></div>
+          <div className="board-heading"><div><span>FIELD INVESTIGATION</span><h3>EVIDENCE DOSSIER</h3></div><div className="board-count">{discoveredEvidenceIds.length} / {evidenceList.length}<small>RECOVERED</small></div></div>
+          <div className="evidence-filters">{[['all','All files'],['documents','Documents'],['photos','Photos'],['forensics','Forensics'],['witness','Witness'],['other','Other']].map(([key,label]) => <button key={key} className={evidenceFilter === key ? 'active' : ''} onClick={() => setEvidenceFilter(key)}>{label}</button>)}</div>
           <div className="evidence-board">
             {evidenceList.map((item, index) => {
               const isDiscovered = discoveredEvidenceIds.includes(item.id);
               const isPresented = presentedEvidenceIds.includes(item.id);
+              const evidenceType = /photo|photograph|picture|portrait|image/i.test(item.name) ? 'photos' : /forensic|fingerprint|dna|chemical|lab|residue|ballistic/i.test(item.name + ' ' + item.description) ? 'forensics' : /witness|statement|testimony|interview/i.test(item.name) ? 'witness' : /receipt|letter|note|ledger|manifest|document|report|file/i.test(item.name) ? 'documents' : 'other';
+              if (evidenceFilter !== 'all' && evidenceType !== evidenceFilter) return null;
               const EvidenceIcon = /photo|photograph|picture|portrait/i.test(item.name) ? Search : /receipt|letter|note|ledger|manifest|document/i.test(item.name) ? FileText : /key|weapon|bullet|shell|metal|case/i.test(item.name) ? ShieldAlert : Flame;
               return <article className={`evidence-card ${isDiscovered ? 'found' : 'locked'} ${isPresented ? 'presented' : ''}`} key={item.id}>
                 <div className="evidence-card-top"><span className="evidence-index">E-{String(index + 1).padStart(2,'0')}</span><span className="evidence-status">{!isDiscovered ? 'SEALED' : isPresented ? 'PRESENTED' : 'RECOVERED'}</span></div>
                 <div className="evidence-art"><EvidenceIcon size={25} /><span className="evidence-art-stamp">{isDiscovered ? 'EXHIBIT' : 'REDACTED'}</span></div>
                 <b>{isDiscovered ? item.name : 'Undisclosed evidence'}</b>
                 <p>{isDiscovered ? item.description : 'Evidence sealed. Uncover the lead during interrogation.'}</p>
-                {isDiscovered && <button onClick={() => { setSelectedEvidence(item); setIsNotebookOpen(false); }} disabled={isPresented}>{isPresented ? 'Already presented' : 'Present to suspect'}</button>}
+                {isDiscovered && <div className="evidence-card-actions"><button onClick={() => { setSelectedEvidence(item); setIsNotebookOpen(false); }} disabled={isPresented}>{isPresented ? 'Already presented' : 'Present to suspect'}</button><button className="translate-evidence" onClick={() => window.open(`https://translate.google.com/?sl=auto&tl=bn&text=${encodeURIComponent(item.name + '. ' + item.description)}&op=translate`, '_blank', 'noopener,noreferrer')}><Languages size={12} /> Translate</button></div>}
               </article>;
             })}
           </div>
