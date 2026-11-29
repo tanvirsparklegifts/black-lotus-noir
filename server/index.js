@@ -227,7 +227,7 @@ app.post('/api/tts', async (req, res) => {
     });
     const audio = result?.candidates?.[0]?.content?.parts?.find(part => part.inlineData)?.inlineData;
     if (!audio?.data) throw new Error('TTS provider returned no audio.');
-    const sampleRate = Number(audio.mimeType?.match(/rate=(\\d+)/)?.[1] || 24000);
+    const sampleRate = Number(audio.mimeType?.match(/rate=(\d+)/)?.[1] || 24000);
     res.json({ audioBase64: pcm16ToWavBase64(audio.data, sampleRate), mimeType: 'audio/wav' });
   } catch (error) {
     res.status(502).json({ error: error.message || 'Voice generation failed.' });
