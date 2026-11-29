@@ -95,7 +95,7 @@ export default function NoirStory() {
     const snapshot = { id: currentCase.id, title: currentCase.title, suspectName: currentCase.suspectName, currentCase, gameState, patience, suspicion, emotionalState, history, suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus, detectiveGender, updatedAt: new Date().toISOString() };
     upsertArchive(snapshot);
     setArchiveItems(loadArchive());
-  }, [currentCase, gameState, patience, suspicion, emotionalState, history, suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus]);
+  }, [currentCase, gameState, patience, suspicion, emotionalState, history, suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus, detectiveGender]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
