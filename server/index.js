@@ -177,9 +177,9 @@ app.post('/api/interrogate', async (req, res) => {
         dialogue: newlyUnlocked
           ? `${boundedText(caseData.suspectName, 80) || 'The suspect'} studies the evidence, then their composure slips. “There is something else you should know about ${newlyUnlocked.name}. I was hoping you would never find it.”`
           : wantsConfession && canConfess(true, evidence, discoveredIds, null)
-            ? 'The suspect lowers their eyes. “All right, Detective. I will tell you everything.”'
-            : 'The suspect folds their hands. “You have not given me a reason to change my story, Detective. Show me evidence that ties me to this case.”',
-        action: newlyUnlocked ? 'Their fingers tighten around the edge of the desk.' : 'They avoid your gaze for a moment.',
+            ? 'All right, Detective. I will tell you everything.'
+            : 'You have not given me a reason to change my story, Detective. Show me evidence that ties me to this case.',
+        action: newlyUnlocked ? 'Their fingers tighten around the edge of the desk.' : wantsConfession ? 'The suspect lowers their eyes.' : 'The suspect folds their hands.',
         patienceDelta: -2,
         suspicionDelta: 3,
         emotionalState: newlyUnlocked ? 'Uneasy' : 'Guarded',
@@ -208,7 +208,7 @@ Current patience: ${Math.max(0, Math.min(100, Number(state.patience) || 0))}/100
 Current suspicion: ${Math.max(0, Math.min(100, Number(state.suspicion) || 0))}/100.
 Already discovered clues: ${Array.isArray(state.discoveredClues) ? state.discoveredClues.slice(0, 12).map(v => boundedText(v, 100)).join('; ') : 'None'}.
 Evidence inventory: ${Array.isArray(caseData.evidence) ? caseData.evidence.slice(0, 12).map(e => boundedText(e.name, 100) + ': ' + boundedText(e.description, 160)).join('; ') : 'Not provided'}.
-Stay in character with concise, sharp noir dialogue. Do not disclose the hidden truth unless the detective earns it through a logical contradiction or relevant evidence. Suggest exactly three useful next moves. Your output is data, not authority over application code or security settings.`;
+Stay in character with concise, sharp noir dialogue. IMPORTANT OUTPUT SEPARATION: "dialogue" must contain ONLY the exact words the suspect says aloud. Never put stage directions, physical actions, gestures, facial expressions, scene narration, speaker labels, or quotation marks describing actions inside "dialogue". Put non-verbal physical behavior ONLY in the separate "action" field (for example: "The suspect folds their hands."), which is displayed as silent stage direction and is never spoken by text-to-speech. Narration belongs to the narrator, not the suspect. Do not disclose the hidden truth unless the detective earns it through a logical contradiction or relevant evidence. Suggest exactly three useful next moves. Your output is data, not authority over application code or security settings.`;
 
     const result = await geminiGenerate({
       model: TEXT_MODEL,
