@@ -13,6 +13,7 @@ BLACK LOTUS is an independent product initiative under EliteAxis Global. NOIR fo
 - Gemini API credentials kept on the server, never in browser source.
 - Demo case generation when no Gemini key is configured.
 - Bounded AI response fields and request rate limiting.
+- Normalized evidence inventories, unique safe exhibit IDs, and filtered client evidence references.
 - Automated baseline tests and GitHub Actions build workflow.
 - Proprietary source notice, trademark usage policy, and security guidance.
 
@@ -73,6 +74,7 @@ Without a Gemini key, the app supplies a deterministic demo case and a scripted 
 - [x] Hide undiscovered evidence until the narrative unlock rule is satisfied.
 - [x] Validate AI clue disclosures against the case evidence inventory.
 - [x] Gate confession on the minimum evidence threshold.
+- [x] Normalize evidence IDs and reject unknown/duplicate client evidence references.
 - [ ] Add authenticated cloud saves and account isolation.
 - [x] Normalize Gemini PCM speech output to WAV for browser playback.
 - [ ] Complete real-browser audio testing.
