@@ -14,9 +14,9 @@ test('only exact undiscovered evidence can be unlocked after evidence is present
   assert.equal(resolveClueDisclosure('secret unrelated clue', evidence, ['a','b'], ['a']), null);
 });
 
-test('confession is rejected until at least two evidence items are discovered', () => {
+test('confession is rejected until core evidence set is discovered', () => {
   const evidence = normalizeEvidence([{id:'a',name:'A'},{id:'b',name:'B'},{id:'c',name:'C'}]);
   assert.equal(canConfess(true, evidence, ['a'], null), false);
-  assert.equal(canConfess(true, evidence, ['a','b'], null), true);
-  assert.equal(canConfess(false, evidence, ['a','b'], null), false);
+  assert.equal(canConfess(true, evidence, ['a','b'], null), false);
+  assert.equal(canConfess(true, evidence, ['a','b'], 'c'), true);
 });
