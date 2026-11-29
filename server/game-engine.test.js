@@ -9,7 +9,7 @@ test('evidence inventory starts with first two items discoverable', () => {
 
 test('only exact undiscovered evidence can be unlocked after evidence is presented', () => {
   const evidence = normalizeEvidence([{id:'a',name:'Ledger'},{id:'b',name:'Key'},{id:'c',name:'Dockworker Statement'}]);
-  assert.equal(resolveClueDisclosure('Dockworker Statement', evidence, ['a','b'], []).length, undefined);
+  assert.equal(resolveClueDisclosure('Dockworker Statement', evidence, ['a','b'], []), null);
   assert.equal(resolveClueDisclosure('Dockworker Statement', evidence, ['a','b'], ['a']).id, 'c');
   assert.equal(resolveClueDisclosure('secret unrelated clue', evidence, ['a','b'], ['a']), null);
 });
