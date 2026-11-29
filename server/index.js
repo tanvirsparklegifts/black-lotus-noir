@@ -43,6 +43,24 @@ const demoCase = {
   ]
 };
 
+
+const alternateDemoCase = {
+  id: 'case-demo-003',
+  title: 'The Last Train at Blackwater',
+  suspectName: 'Mara Voss',
+  suspectTitle: 'Railway Signal Chief',
+  setting: 'Blackwater Terminal, 1948',
+  background: 'The midnight express was diverted from its scheduled platform. A railway inspector vanished before dawn, and Mara Voss signed the final signal order.',
+  secretTruth: 'Voss diverted the train to protect a witness hidden in carriage six. The inspector discovered the route change and was locked inside signal box three. The original dispatch telegram is concealed beneath the signal console.',
+  initialDialogue: 'A station clock ticks above the empty platform. Rainwater runs along the rails as the signal chief waits beneath a yellowed timetable.',
+  initialResponse: 'Detective, trains run late. People disappear. Neither fact proves I had anything to do with your missing inspector.',
+  evidence: [
+    { id: 'bw-1', name: 'Stopped Pocket Watch', description: 'A railway watch frozen at 11:17, the minute the express changed tracks.' },
+    { id: 'bw-2', name: 'Carbon Dispatch Copy', description: 'A carbon sheet showing the original platform assignment beneath a fresh correction.' },
+    { id: 'bw-3', name: 'Brass Signal Key', description: 'A numbered key matching the locked control cabinet in signal box three.' }
+  ]
+};
+
 function pcm16ToWavBase64(base64Pcm, sampleRate = 24000) {
   const pcm = Buffer.from(base64Pcm, 'base64');
   const header = Buffer.alloc(44);
@@ -139,11 +157,11 @@ app.post('/api/interrogate', async (req, res) => {
       const wantsConfession = /\b(confess|confession|truth|admit|tell me)\b/i.test(latestMessage);
       const response = normalizeInterrogation({
         dialogue: newlyUnlocked
-          ? `Vance studies the evidence, then his composure slips. “There is something else you should know about ${newlyUnlocked.name}. I was hoping you would never find it.”`
+          ? `${boundedText(caseData.suspectName, 80) || 'The suspect'} studies the evidence, then their composure slips. “There is something else you should know about ${newlyUnlocked.name}. I was hoping you would never find it.”`
           : wantsConfession && canConfess(true, evidence, discoveredIds, null)
-            ? 'Vance lowers his eyes. “All right, Detective. I will tell you everything.”'
-            : 'Vance taps ash into the tray. “You have not given me a reason to change my story, Detective. Show me something that connects me to the shipment.”',
-        action: newlyUnlocked ? 'His fingers tighten around the edge of the desk.' : 'He avoids your gaze for a moment.',
+            ? 'The suspect lowers their eyes. “All right, Detective. I will tell you everything.”'
+            : 'The suspect folds their hands. “You have not given me a reason to change my story, Detective. Show me something that connects me to the shipment.”',
+        action: newlyUnlocked ? 'Their fingers tighten around the edge of the desk.' : 'They avoid your gaze for a moment.',
         patienceDelta: -2,
         suspicionDelta: 3,
         emotionalState: newlyUnlocked ? 'Uneasy' : 'Guarded',
@@ -209,8 +227,13 @@ Stay in character with concise, sharp noir dialogue. Do not disclose the hidden 
   }
 });
 
-app.post('/api/cases/generate', async (_req, res) => {
-  if (!GEMINI_API_KEY) return res.json({ case: demoCase, mode: 'demo-fallback' });
+app.post('/api/cases/generate', async (req, res) => {
+  if (!GEMINI_API_KEY) {
+    const fallbackCases = [demoCase, alternateDemoCase];
+    const excludedCaseId = boundedText(req.body?.excludeCaseId, 80);
+    const nextCase = fallbackCases.find(item => item.id !== excludedCaseId) || fallbackCases[0];
+    return res.json({ case: nextCase, mode: 'demo-fallback' });
+  }
   try {
     const result = await geminiGenerate({
       model: TEXT_MODEL,
