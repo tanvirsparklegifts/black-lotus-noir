@@ -3,7 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
-import { normalizeEvidence, resolveClueDisclosure, canConfess } from './game-engine.js';
+import { normalizeEvidence, normalizeEvidenceIds, resolveClueDisclosure, canConfess } from './game-engine.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 8787);
@@ -128,15 +128,15 @@ app.post('/api/interrogate', async (req, res) => {
     if (!history.length) return res.status(400).json({ error: 'A detective message is required.' });
 
     const evidence = normalizeEvidence(caseData.evidence);
-    const discoveredIds = Array.isArray(state.discoveredEvidenceIds) ? state.discoveredEvidenceIds.slice(0, 8) : [];
-    const presentedIds = Array.isArray(state.presentedEvidenceIds) ? state.presentedEvidenceIds.slice(0, 8) : [];
+    const discoveredIds = normalizeEvidenceIds(state.discoveredEvidenceIds, evidence);
+    const presentedIds = normalizeEvidenceIds(state.presentedEvidenceIds, evidence);
 
     if (!GEMINI_API_KEY) {
       const latestMessage = history.at(-1)?.parts?.[0]?.text || '';
       const nextLocked = evidence.find(item => !item.discovered && !discoveredIds.includes(item.id));
       const candidateClue = presentedIds.length > 0 && nextLocked ? nextLocked.name : '';
       const newlyUnlocked = resolveClueDisclosure(candidateClue, evidence, discoveredIds, presentedIds);
-      const wantsConfession = /\\b(confess|confession|truth|admit|tell me)\\b/i.test(latestMessage);
+      const wantsConfession = /\b(confess|confession|truth|admit|tell me)\b/i.test(latestMessage);
       const response = normalizeInterrogation({
         dialogue: newlyUnlocked
           ? `Vance studies the evidence, then his composure slips. “There is something else you should know about ${newlyUnlocked.name}. I was hoping you would never find it.”`
