@@ -54,7 +54,7 @@ export default function NoirStory() {
   const [emotionalState, setEmotionalState] = useState(savedGame?.emotionalState || 'Smug');
   const [history, setHistory] = useState(savedGame?.history || [
     { speaker: 'narrator', text: DEFAULT_CASE.initialDialogue },
-    { speaker: 'suspect', text: DEFAULT_CASE.initialResponse, action: 'Takes a slow, measured puff from his pipe holder.' }
+    { speaker: 'suspect', text: DEFAULT_CASE.initialResponse, action: 'Studies the evidence with a guarded expression.' }
   ]);
   const [customInput, setCustomInput] = useState('');
   const [suggestedChoices, setSuggestedChoices] = useState(savedGame?.suggestedChoices || INITIAL_CHOICES);
@@ -229,8 +229,8 @@ export default function NoirStory() {
         setHistory(prev => [...prev, {
           speaker: 'narrator',
           text: nextPatience <= 0
-            ? 'Vance stands, buttons his jacket, and tells you the conversation is over.'
-            : 'Vance signals his guards. Your window of opportunity has closed.'
+            ? `${currentCase.suspectName} stands, buttons their jacket, and ends the conversation.`
+            : `${currentCase.suspectName} signals the guards. Your window of opportunity has closed.`
         }]);
       }
       speakText(response.dialogue);
@@ -356,7 +356,7 @@ export default function NoirStory() {
               </article>
             </div>
           ))}
-          {isLoading && <div className="thinking"><RefreshCw className="spin" size={15} /> {currentCase.suspectName} is considering his response…</div>}
+          {isLoading && <div className="thinking"><RefreshCw className="spin" size={15} /> {currentCase.suspectName} is considering a response…</div>}
           <div ref={messagesEndRef} />
         </div>
 
