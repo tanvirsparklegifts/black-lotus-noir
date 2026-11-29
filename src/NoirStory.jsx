@@ -138,7 +138,11 @@ export default function NoirStory() {
         }
       };
       recognition.onerror = event => {
-        setError(event.error === 'not-allowed'
+        if (event.error === 'no-speech' && handsFree && liveModeRef.current) {
+          setIsListening(false);
+          return;
+        }
+        setError(event.error === 'not-allowed' || event.error === 'service-not-allowed'
           ? 'Microphone permission was blocked. Allow microphone access for this site in Chrome settings.'
           : `Voice input error: ${event.error || 'please try again'}.`);
         setIsListening(false);
