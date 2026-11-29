@@ -20,7 +20,7 @@ Do not add real credentials to GitHub, frontend environment variables, screensho
 4. Run `npm run dev`.
 5. Open the Vite URL shown in the terminal.
 
-The app can generate a deterministic demo case without an AI key. Interrogation and voice require a valid server-side key.
+The app can generate a deterministic demo case without an AI key. Gemini-powered interrogation and cinematic Gemini TTS require a valid server-side key. The UI also falls back to the browser/device SpeechSynthesis engine for keyless voice playback when supported; voice availability and quality vary by device.
 
 ## Production
 
