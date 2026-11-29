@@ -455,7 +455,7 @@ export default function NoirStory() {
       <section className="game-panel">
         <header className="topbar">
           <div className="brand">
-            <span className="brand-icon"><Search size={18} /></span>
+            <button className="brand-icon" type="button" title="Search previous cases and conversations" aria-label="Open case search" onClick={() => { setArchiveItems(loadArchive()); setIsArchiveOpen(true); }}><Search size={18} /></button>
             <div>
               <div className="brand-kicker">BLACK LOTUS <span>· NOIR INVESTIGATIONS</span></div>
               <h1>{currentCase.title}</h1>
@@ -469,7 +469,7 @@ export default function NoirStory() {
               {audioEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
             </button>
             <button className="icon-button" title="Case notebook" onClick={() => setIsNotebookOpen(true)}><BookOpen size={17} /></button>
-            <button className="icon-button" title="Search and resume previous cases" onClick={() => { setArchiveItems(loadArchive()); setIsArchiveOpen(true); }}><Archive size={17} /></button>
+            
             <button className="gold-button small" onClick={() => setIsGeneratorOpen(true)}><Sparkles size={15} /> New Case</button>
           </div>
         </header>
