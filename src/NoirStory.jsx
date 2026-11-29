@@ -9,6 +9,7 @@ const DEFAULT_CASE = {
   id: 'case-001',
   title: 'The Black Lotus Smuggling Ring',
   suspectName: 'Julian Vance',
+  suspectGender: 'male',
   suspectTitle: 'Primary Suspect & Club Proprietor',
   setting: 'The Backroom at The Velvet Viper, 1942',
   background: 'Julian Vance is suspected of smuggling rare contraband through the city harbor. A silver cigarette case with mysterious chemical residues was found near Pier 14.',
@@ -72,6 +73,7 @@ export default function NoirStory() {
   const [isLoading, setIsLoading] = useState(false);
   const [isGeneratingCase, setIsGeneratingCase] = useState(false);
   const [audioEnabled, setAudioEnabled] = useState(false);
+  const [detectiveGender, setDetectiveGender] = useState(savedGame?.detectiveGender || 'male');
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [isLiveMode, setIsLiveMode] = useState(false);
@@ -88,9 +90,9 @@ export default function NoirStory() {
   useEffect(() => {
     saveGame({
       currentCase, gameState, patience, suspicion, emotionalState, history,
-      suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus
+      suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus, detectiveGender
     });
-    const snapshot = { id: currentCase.id, title: currentCase.title, suspectName: currentCase.suspectName, currentCase, gameState, patience, suspicion, emotionalState, history, suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus, updatedAt: new Date().toISOString() };
+    const snapshot = { id: currentCase.id, title: currentCase.title, suspectName: currentCase.suspectName, currentCase, gameState, patience, suspicion, emotionalState, history, suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus, detectiveGender, updatedAt: new Date().toISOString() };
     upsertArchive(snapshot);
     setArchiveItems(loadArchive());
   }, [currentCase, gameState, patience, suspicion, emotionalState, history, suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus]);
@@ -204,13 +206,13 @@ export default function NoirStory() {
     setIsSpeaking(false);
   };
 
-  const speakText = async (text) => {
+  const speakText = async (text, gender = 'male', role = 'suspect') => {
     if (!audioEnabled || !text) return;
     stopAudio();
     setIsSpeaking(true);
     try {
       // Prefer cinematic Gemini TTS when a server-side key is configured.
-      const data = await apiRequest('/api/tts', { text });
+      const data = await apiRequest('/api/tts', { text, gender, role });
       const binary = atob(data.audioBase64);
       const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
       const blob = new Blob([bytes], { type: data.mimeType === 'audio/wav' ? 'audio/wav' : (data.mimeType || 'audio/wav') });
@@ -233,10 +235,11 @@ export default function NoirStory() {
           window.speechSynthesis.cancel();
           const utterance = new SpeechSynthesisUtterance(text);
           utterance.rate = 0.92;
-          utterance.pitch = 0.88;
+          utterance.pitch = gender === 'female' ? 1.12 : 0.88;
           const voices = window.speechSynthesis.getVoices();
-          const preferredVoice = voices.find(voice => /^en(-|_)?(US|GB)/i.test(voice.lang) && /natural|enhanced|premium/i.test(voice.name))
-            || voices.find(voice => /^en(-|_)?(US|GB)/i.test(voice.lang));
+          const genderPattern = gender === 'female' ? /female|woman|zira|samantha|victoria|karen|susan|aria|jenny/i : /male|man|david|mark|daniel|guy|alex/i;
+          const englishVoices = voices.filter(voice => /^en(-|_)?(US|GB)/i.test(voice.lang));
+          const preferredVoice = englishVoices.find(voice => genderPattern.test(voice.name)) || englishVoices.find(voice => /natural|enhanced|premium/i.test(voice.name)) || englishVoices[0];
           if (preferredVoice) utterance.voice = preferredVoice;
           utterance.onend = () => {
             setIsSpeaking(false);
@@ -270,6 +273,7 @@ export default function NoirStory() {
     const normalized = {
       ...DEFAULT_CASE,
       ...newCase,
+      suspectGender: newCase.suspectGender === 'female' ? 'female' : 'male',
       id: String(newCase.id || `case-${Date.now()}`),
       evidence: safeEvidence
     };
@@ -371,7 +375,7 @@ export default function NoirStory() {
         liveModeRef.current = false;
         setIsLiveMode(false);
       }
-      speakText(response.dialogue);
+      speakText(response.dialogue, currentCase.suspectGender || 'male', 'suspect');
     } catch (err) {
       if (err.name !== 'AbortError') {
         setError(err.message);
@@ -396,6 +400,7 @@ export default function NoirStory() {
 
   const resumeArchivedCase = (item) => {
     setCurrentCase(item.currentCase);
+    setDetectiveGender(item.detectiveGender || 'male');
     setGameState(item.gameState || 'playing');
     setPatience(item.patience ?? 85);
     setSuspicion(item.suspicion ?? 15);
@@ -465,6 +470,8 @@ export default function NoirStory() {
           <div className="meters">
             <Meter label="Patience" value={patience} tone="green" />
             <Meter label="Suspicion" value={suspicion} tone="blue" />
+            <label className="voice-role-control" title="Suspect voice gender">SUSPECT <select value={currentCase.suspectGender || 'male'} onChange={event => setCurrentCase(previous => ({ ...previous, suspectGender: event.target.value }))}><option value="male">Male</option><option value="female">Female</option></select></label>
+            <label className="voice-role-control" title="Detective voice gender">DETECTIVE <select value={detectiveGender} onChange={event => setDetectiveGender(event.target.value)}><option value="male">Male</option><option value="female">Female</option></select></label>
             <button className="icon-button" title={audioEnabled ? 'Mute voice' : 'Enable voice'} onClick={() => { setAudioEnabled(v => !v); if (audioEnabled) stopAudio(); }}>
               {audioEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
             </button>
@@ -522,7 +529,7 @@ export default function NoirStory() {
           {history.map((entry, index) => (
             <div key={index} className={`message-row ${entry.speaker === 'detective' ? 'right' : entry.speaker === 'narrator' ? 'narrator' : ''}`}>
               <article className={`message ${entry.speaker}`}>
-                {entry.speaker !== 'narrator' && <div className="speaker">{entry.speaker === 'detective' ? 'YOU · DETECTIVE' : currentCase.suspectName}</div>}
+                {entry.speaker !== 'narrator' && <div className="speaker">{entry.speaker === 'detective' ? <><span>YOU · DETECTIVE</span><button className="message-voice" type="button" title="Play detective voice" aria-label="Play detective voice" onClick={() => speakText(entry.text, detectiveGender, 'detective')}><Volume2 size={13} /></button></> : currentCase.suspectName}</div>}
                 {entry.action && <div className="action"><Flame size={13} /> {entry.action}</div>}
                 <p>{entry.text}</p>
                 {entry.clue && <div className="clue"><Sparkles size={14} /> <span><b>CLUE DISCOVERED</b><br />{entry.clue}</span></div>}
