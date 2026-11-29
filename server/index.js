@@ -3,7 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
-import { normalizeEvidence, normalizeEvidenceIds, resolveClueDisclosure, canConfess } from './game-engine.js';
+import { normalizeEvidence, normalizeEvidenceIds, resolveClueDisclosure, canConfess, selectFallbackCase } from './game-engine.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 8787);
@@ -231,7 +231,7 @@ app.post('/api/cases/generate', async (req, res) => {
   if (!GEMINI_API_KEY) {
     const fallbackCases = [demoCase, alternateDemoCase];
     const excludedCaseId = boundedText(req.body?.excludeCaseId, 80);
-    const nextCase = fallbackCases.find(item => item.id !== excludedCaseId) || fallbackCases[0];
+    const nextCase = selectFallbackCase(fallbackCases, excludedCaseId);
     return res.json({ case: nextCase, mode: 'demo-fallback' });
   }
   try {
