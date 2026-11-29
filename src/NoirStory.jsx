@@ -251,7 +251,7 @@ export default function NoirStory() {
     setIsGeneratingCase(true);
     setError('');
     try {
-      const result = await apiRequest('/api/cases/generate', {});
+      const result = await apiRequest('/api/cases/generate', { excludeCaseId: currentCase.id });
       applyCase(result.case);
       speakText(result.case.initialResponse);
     } catch (err) {
