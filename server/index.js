@@ -301,6 +301,24 @@ app.post('/api/tts', async (req, res) => {
   }
 });
 
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  const status = error.type === 'entity.too.large'
+    ? 413
+    : error.type === 'entity.parse.failed'
+      ? 400
+      : error.message === 'Origin is not allowed by this API.'
+        ? 403
+        : 500;
+  const messages = {
+    400: 'Invalid JSON request body.',
+    403: 'Origin is not allowed.',
+    413: 'Request body is too large.',
+    500: 'Internal server error.'
+  };
+  res.status(status).json({ error: messages[status] });
+});
+
 app.use(express.static('dist'));
 app.get('*', (req, res, next) => {
   if (req.path.startsWith('/api/')) return next();
