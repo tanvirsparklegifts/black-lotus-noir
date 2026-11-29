@@ -50,7 +50,7 @@ Without a Gemini key, the case generator supplies a deterministic demo case. AI 
 - Commit placeholders only; never commit real credentials.
 - Validate model output before using it in game state.
 - Treat model-generated text as untrusted input.
-- Configure `CLIENT_ORIGIN` for the production frontend origin.
+- Configure `CLIENT_ORIGIN` as an exact production frontend origin allowlist; production requests are denied when the origin is not configured.
 
 ## Known limitations before production
 
@@ -65,10 +65,10 @@ Without a Gemini key, the case generator supplies a deterministic demo case. AI 
 - [x] Add React/Vite frontend and Express API scaffold.
 - [x] Add server-side Gemini integration and demo case fallback.
 - [x] Add baseline tests and CI workflow.
-- [ ] Run and inspect the first GitHub Actions build.
+- [x] Run and inspect the initial GitHub Actions build.
 - [ ] Improve clue unlock logic and deterministic game-state validation.
 - [ ] Add persistent case history and player state.
-- [ ] Complete audio compatibility and browser testing.
+- [x] Normalize Gemini PCM speech output to WAV for browser playback.\n- [ ] Complete real-browser audio testing.
 - [ ] Add authentication, privacy controls, and production deployment review.
 
 ## Ownership and contributions
