@@ -324,11 +324,13 @@ app.post('/api/tts', async (req, res) => {
     const text = boundedText(req.body?.text, 900);
     const gender = req.body?.gender === 'female' ? 'female' : 'male';
     const role = req.body?.role === 'detective' ? 'detective' : 'suspect';
+    const language = typeof req.body?.language === 'string' ? req.body.language : 'auto';
+    const languageName = language === 'auto' ? 'the same language used in the supplied text (detect it automatically)' : `the language with BCP-47 locale ${language}`;
     if (!text) return res.status(400).json({ error: 'Text is required.' });
     if (!GEMINI_API_KEY) return res.status(503).json({ error: 'Voice is unavailable until GEMINI_API_KEY is configured.' });
     const result = await geminiGenerate({
       model: TTS_MODEL,
-      contents: [{ parts: [{ text: `Speak as the ${gender} ${role} in a restrained, smooth mid-century film-noir voice. Keep the delivery clear, natural, and character-appropriate: ${text}` }] }],
+      contents: [{ parts: [{ text: `Speak as the ${gender} ${role} in ${languageName}. Do not translate or change the wording. Use a restrained, smooth mid-century film-noir voice; keep delivery clear, natural, and character-appropriate: ${text}` }] }],
       generationConfig: {
         responseModalities: ['AUDIO'],
         speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: gender === 'female' ? 'Kore' : 'Orus' } } }
