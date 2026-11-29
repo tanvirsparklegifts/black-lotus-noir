@@ -133,7 +133,7 @@ export default function NoirStory() {
     }
     try {
       const recognition = new SpeechRecognition();
-      recognition.lang = 'en-US';
+      recognition.lang = voiceLanguage === 'auto' ? (navigator.language || 'en-US') : voiceLanguage;
       recognition.continuous = false;
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
