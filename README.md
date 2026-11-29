@@ -2,33 +2,46 @@
 
 **An AI-powered interactive noir mystery experience.**
 
-BLACK LOTUS is an independent product initiative under EliteAxis Global. NOIR focuses on investigative storytelling, evidence analysis, character dialogue, and persistent player decisions.
+BLACK LOTUS is an independent product initiative under EliteAxis Global. NOIR focuses on investigative storytelling, evidence analysis, character dialogue, and player decisions.
 
-> **Status:** Foundation and audit in progress. This document describes intended behavior; features are not production-ready until implemented and tested.
+> **Status:** Initial runnable application scaffold committed. This is an early development build, not a production release.
 
-## Product direction
+## Included in this foundation
 
-- Branching investigative dialogue and case progression.
-- Evidence discovery, clue relationships, and contradiction analysis.
-- Character memory and stateful conversations.
-- Server-authoritative Patience and Suspicion systems.
-- AI-assisted narrative with deterministic fallback.
-- Responsive, accessible web experience.
+- React + Vite web application with responsive noir interface.
+- Express API for interrogation, case generation, and text-to-speech.
+- Gemini API credentials kept on the server, never in browser source.
+- Demo case generation when no Gemini key is configured.
+- Bounded AI response fields and request rate limiting.
+- Automated baseline tests and GitHub Actions build workflow.
+- Proprietary source notice, trademark usage policy, and security guidance.
 
 ## Project boundaries
 
 This repository is dedicated to BLACK LOTUS / NOIR. It is separate from AETHERON, Aetherium Vault, and other EliteAxis Global projects. Shared infrastructure may be integrated later through documented interfaces; source code and release histories remain separate.
 
-## Planned architecture
+## Architecture
 
-| Layer | Responsibility |
+| Layer | Implementation |
 |---|---|
-| Web client | Interface, dialogue, evidence board |
-| API service | Authentication, case orchestration, validation |
-| Narrative adapter | Server-side AI integration and fallback |
-| Game state | Patience, Suspicion, clues, flags, decisions |
-| Persistence | Case progress and conversation history |
-| Operations | Configuration, logging, tests, deployment |
+| Web client | React, Vite, responsive CSS |
+| API service | Node.js, Express |
+| Narrative adapter | Server-side Gemini API integration |
+| Audio | Gemini TTS proxy |
+| Game state | Client-side prototype state with bounded response values |
+| Quality | Node test runner and GitHub Actions CI |
+
+## Local development
+
+Requirements: Node.js 20 or newer.
+
+1. Install dependencies: `npm install`
+2. Copy `.env.example` to `.env`.
+3. Add `GEMINI_API_KEY` to the server-side `.env` file if Gemini features are required.
+4. Start both services: `npm run dev`
+5. Open the Vite local URL shown in the terminal.
+
+Without a Gemini key, the case generator supplies a deterministic demo case. AI interrogation and voice require a valid server-side key.
 
 ## Security baseline
 
@@ -37,23 +50,26 @@ This repository is dedicated to BLACK LOTUS / NOIR. It is separate from AETHERON
 - Commit placeholders only; never commit real credentials.
 - Validate model output before using it in game state.
 - Treat model-generated text as untrusted input.
-- Document data retention and deletion before launch.
+- Configure `CLIENT_ORIGIN` for the production frontend origin.
 
-## $0 initial-budget deployment
+## Known limitations before production
 
-The project will target suitable free tiers where available. Quotas, sleep behavior, build limits, and provider terms can change; uninterrupted uptime and permanent zero-cost hosting are not guaranteed.
+- Player state and conversation history currently live in browser memory; refresh-safe cloud saves are not implemented.
+- Authentication, durable database persistence, account isolation, and full server-authoritative game-state transitions remain future work.
+- Add stronger abuse controls and complete privacy/data-retention review before public launch.
+- Free hosting tiers may sleep, impose quotas, or change terms; permanent zero-cost operation is not guaranteed.
 
 ## Roadmap
 
-- [ ] Inventory source code and dependencies.
-- [ ] Audit and remove client-side AI secrets.
-- [ ] Implement a server-side AI adapter and scripted fallback.
-- [ ] Correct clue discovery and unlock conditions.
-- [ ] Persist case history and player state.
-- [ ] Validate AI responses before state transitions.
-- [ ] Audit audio lifecycle, accessibility, and responsive behavior.
-- [ ] Add automated tests and CI.
-- [ ] Complete privacy, licensing, and deployment documentation.
+- [x] Establish repository security and ownership documentation.
+- [x] Add React/Vite frontend and Express API scaffold.
+- [x] Add server-side Gemini integration and demo case fallback.
+- [x] Add baseline tests and CI workflow.
+- [ ] Run and inspect the first GitHub Actions build.
+- [ ] Improve clue unlock logic and deterministic game-state validation.
+- [ ] Add persistent case history and player state.
+- [ ] Complete audio compatibility and browser testing.
+- [ ] Add authentication, privacy controls, and production deployment review.
 
 ## Ownership and contributions
 
