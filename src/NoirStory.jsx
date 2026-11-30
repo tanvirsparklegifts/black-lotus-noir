@@ -32,9 +32,12 @@ const INITIAL_CHOICES = [
 ];
 
 async function apiRequest(path, body, signal) {
+  const token = sessionStorage.getItem('bln_supabase_access_token');
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
   const response = await fetch(path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(body),
     signal
   });
@@ -58,6 +61,7 @@ export default function NoirStory() {
   const [archiveFilter, setArchiveFilter] = useState('all');
   const [caseStatus, setCaseStatus] = useState(savedGame?.caseStatus || 'active');
   const [currentCase, setCurrentCase] = useState(savedGame?.currentCase || DEFAULT_CASE);
+  const [sessionId, setSessionId] = useState(() => localStorage.getItem('bln_game_session_id') || null);
   const [gameState, setGameState] = useState(savedGame?.gameState || 'playing');
   const [patience, setPatience] = useState(savedGame?.patience ?? 85);
   const [suspicion, setSuspicion] = useState(savedGame?.suspicion ?? 15);
@@ -102,6 +106,57 @@ export default function NoirStory() {
     upsertArchive(snapshot);
     setArchiveItems(loadArchive());
   }, [currentCase, gameState, patience, suspicion, emotionalState, history, suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus, detectiveGender, voiceLanguage]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const initializeCloudSession = async () => {
+      try {
+        let token = sessionStorage.getItem('bln_supabase_access_token');
+        if (!token) {
+          const authResponse = await fetch('/api/auth/anonymous', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({})
+          });
+          if (!authResponse.ok) return;
+          const authData = await authResponse.json();
+          token = authData.accessToken;
+          if (!token) return;
+          sessionStorage.setItem('bln_supabase_access_token', token);
+        }
+        const savedSessionId = localStorage.getItem('bln_game_session_id');
+        const result = savedSessionId
+          ? await fetch(`/api/sessions/${encodeURIComponent(savedSessionId)}`, {
+              headers: { Authorization: `Bearer ${token}` }
+            }).then(async response => {
+              if (!response.ok) throw new Error('Saved session unavailable');
+              return response.json();
+            }).catch(() => apiRequest('/api/sessions', {}))
+          : await apiRequest('/api/sessions', {});
+        if (cancelled || !result?.sessionId || !result?.case) return;
+        setSessionId(result.sessionId);
+        localStorage.setItem('bln_game_session_id', result.sessionId);
+        const loadedState = result.state || {};
+        setCurrentCase(result.case);
+        setEvidenceList(result.case.evidence || []);
+        setPatience(loadedState.patience ?? 85);
+        setSuspicion(loadedState.suspicion ?? 15);
+        setEmotionalState(loadedState.emotionalState || 'Smug');
+        setDiscoveredClues(loadedState.discoveredClues || []);
+        setDiscoveredEvidenceIds(loadedState.discoveredEvidenceIds || []);
+        setPresentedEvidenceIds(loadedState.presentedEvidenceIds || []);
+        setHistory(loadedState.history || [
+          { speaker: 'narrator', text: result.case.initialDialogue },
+          { speaker: 'suspect', text: result.case.initialResponse }
+        ]);
+        setGameState(result.status === 'completed' ? 'success' : result.status === 'abandoned' ? 'fail' : 'playing');
+      } catch {
+        setError('Cloud save could not be reached. You can still use the local demo while the connection is restored.');
+      }
+    };
+    initializeCloudSession();
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -323,24 +378,27 @@ export default function NoirStory() {
     requestRef.current = controller;
 
     try {
-      const result = await apiRequest('/api/interrogate', {
-        caseData: {
-          title: currentCase.title,
-          suspectName: currentCase.suspectName,
-          suspectTitle: currentCase.suspectTitle,
-          setting: currentCase.setting,
-          background: currentCase.background,
-          secretTruth: currentCase.secretTruth,
-          evidence: evidenceList
-        },
-        state: {
-          patience, suspicion, discoveredClues,
-          discoveredEvidenceIds,
-          presentedEvidenceIds: evidence ? [...new Set([...presentedEvidenceIds, evidence.id])] : presentedEvidenceIds
-        },
-        history: updatedHistory,
-        language: voiceLanguage
-      }, controller.signal);
+      const requestBody = sessionId
+        ? { sessionId, message: userText.trim(), evidenceId: evidence?.id || null, language: voiceLanguage }
+        : {
+            caseData: {
+              title: currentCase.title,
+              suspectName: currentCase.suspectName,
+              suspectTitle: currentCase.suspectTitle,
+              setting: currentCase.setting,
+              background: currentCase.background,
+              secretTruth: currentCase.secretTruth,
+              evidence: evidenceList
+            },
+            state: {
+              patience, suspicion, discoveredClues,
+              discoveredEvidenceIds,
+              presentedEvidenceIds: evidence ? [...new Set([...presentedEvidenceIds, evidence.id])] : presentedEvidenceIds
+            },
+            history: updatedHistory,
+            language: voiceLanguage
+          };
+      const result = await apiRequest('/api/interrogate', requestBody, controller.signal);
 
       const response = result.response;
       if (evidence) setPresentedEvidenceIds(prev => prev.includes(evidence.id) ? prev : [...prev, evidence.id]);
@@ -349,8 +407,14 @@ export default function NoirStory() {
         setDiscoveredEvidenceIds(prev => prev.includes(unlocked.id) ? prev : [...prev, unlocked.id]);
         setEvidenceList(prev => prev.map(item => item.id === unlocked.id ? { ...item, discovered: true } : item));
       }
-      const nextPatience = clamp(patience + clamp(response.patienceDelta, -20, 10), 0, 100);
-      const nextSuspicion = clamp(suspicion + clamp(response.suspicionDelta, -10, 25), 0, 100);
+      const authoritative = result.authoritativeState;
+      const nextPatience = authoritative?.patience ?? clamp(patience + clamp(response.patienceDelta, -20, 10), 0, 100);
+      const nextSuspicion = authoritative?.suspicion ?? clamp(suspicion + clamp(response.suspicionDelta, -10, 25), 0, 100);
+      if (authoritative) {
+        setPresentedEvidenceIds(authoritative.presentedEvidenceIds || []);
+        setDiscoveredEvidenceIds(authoritative.discoveredEvidenceIds || []);
+        setDiscoveredClues(authoritative.discoveredClues || []);
+      }
       setPatience(nextPatience);
       setSuspicion(nextSuspicion);
       setEmotionalState(String(response.emotionalState || 'Watchful').slice(0, 32));
@@ -368,9 +432,9 @@ export default function NoirStory() {
         setSuggestedChoices(response.suggestedChoices.slice(0, 3).map(String));
       }
 
-      if (response.isConfessed) {
+      if (response.isConfessed || authoritative?.status === 'completed') {
         setGameState('success');
-      } else if (nextPatience <= 0 || nextSuspicion >= 100) {
+      } else if (authoritative?.status === 'abandoned' || nextPatience <= 0 || nextSuspicion >= 100) {
         setGameState('fail');
         setHistory(prev => [...prev, {
           speaker: 'narrator',
@@ -437,6 +501,10 @@ export default function NoirStory() {
     setError('');
     try {
       const result = await apiRequest('/api/cases/generate', { excludeCaseId: currentCase.id });
+      if (result.sessionId) {
+        setSessionId(result.sessionId);
+        localStorage.setItem('bln_game_session_id', result.sessionId);
+      }
       applyCase(result.case);
       speakText(result.case.initialResponse);
     } catch (err) {
