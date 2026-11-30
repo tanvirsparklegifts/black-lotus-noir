@@ -13,5 +13,5 @@ test('accepts case-insensitive Bearer scheme and surrounding whitespace', () => 
 test('rejects missing or malformed authorization headers', () => {
   assert.equal(extractBearerToken(undefined), '');
   assert.equal(extractBearerToken(''), '');
-  assert.equal(extractBearerToken('Basic dXNlcjpwYXNz'), 'Basic dXNlcjpwYXNz');
+  assert.equal(extractBearerToken('Basic dXNlcjpwYXNz'), '');
 });
