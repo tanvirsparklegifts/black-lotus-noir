@@ -21,7 +21,7 @@
 
 - [ ] Execute live HTTP smoke tests for the homepage, health endpoint, case generation, interrogation, invalid input, rate limiting, and CORS behavior from an external network.
 - [x] Add automated coverage ensuring same-origin production requests remain functional without weakening the explicit cross-origin allowlist.
-- [ ] Run full gameplay QA for both fallback cases: clue unlock, evidence presentation, confession gate, fail state, replay, and browser refresh.
+- [ ] Run full gameplay QA for the local starter case and both fallback cases using [PLAYTEST_GUIDE.md](PLAYTEST_GUIDE.md): clue unlock, evidence presentation, confession gate, fail state, replay, and browser refresh.
 - [ ] Test mobile and desktop layouts in real browsers and record screenshots / defects.
 - [ ] Verify keyboard navigation, visible focus, screen-reader labels, contrast, and reduced-motion behavior.
 - [ ] Complete server-authoritative session design. Do not trust client-supplied case definitions, discovered clues, patience, suspicion, or progression as authoritative. This is a release blocker, not a documentation-only task.
