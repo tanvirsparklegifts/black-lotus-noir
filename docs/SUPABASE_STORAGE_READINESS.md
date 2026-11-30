@@ -25,11 +25,12 @@
 - Express now creates anonymous Supabase Auth identities, verifies each access token server-side, and derives ownership from `auth.uid()` rather than a client-supplied user ID.
 - Session creation, retrieval, and updates use secret-gated RPC functions. The secret is generated in Postgres, stored in the non-exposed `private` schema, and configured as a Render secret; it is not committed to Git.
 - The client sends a session ID, the latest detective message, and at most one selected evidence ID. It no longer sends the canonical case, hidden truth, patience, suspicion, or full evidence inventory in the authenticated session path.
+- Session updates use an expected-version check in the database RPC to reject stale concurrent writes.
 - Canonical case data and hidden truth remain in the server-side session JSON. Responses to the player redact hidden truth and replace undiscovered exhibits with sealed placeholders.
 - Server code derives the player from the verified bearer token, rejects evidence not yet discovered in that session, calculates progression, enforces the confession gate, and persists each turn.
 - The legacy client-authoritative path remains available only when Supabase server configuration is absent (for local demo/test mode); the live Render service is configured to use the authenticated path.
 
-**Important remaining verification:** anonymous sign-in must be enabled in Supabase Auth; live create/resume/turn/forged-evidence/cross-user tests must pass after deployment. Turn versioning is recorded but concurrent-write rejection and full replay protection still need tests. Cloud save currently persists game sessions; the separate `game_saves` table is not yet used by a dedicated save API.
+**Important remaining verification:** anonymous sign-in must be enabled in Supabase Auth; live create/resume/turn/forged-evidence/cross-user tests must pass after deployment. Turn versioning is enforced with an optimistic concurrency check; live stale-write tests and full request replay protection still need verification. Cloud save currently persists game sessions; the separate `game_saves` table is not yet used by a dedicated save API.
 
 Never put a service-role/secret key in Vite variables, browser code, Git, or this document. The publishable key is not a secret; `NOIR_SESSION_API_SECRET` is server-only.
 
