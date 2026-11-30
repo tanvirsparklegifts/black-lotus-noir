@@ -1,7 +1,8 @@
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || '';
+const SESSION_API_SECRET = process.env.NOIR_SESSION_API_SECRET || '';
 
-export const supabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY);
+export const supabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY && SESSION_API_SECRET);
 
 async function request(path, options = {}) {
   if (!supabaseConfigured) throw new Error('Supabase is not configured on the server.');
@@ -41,40 +42,35 @@ export async function verifyAccessToken(token) {
 }
 
 export async function insertGameSession(token, record) {
-  const rows = await request('/rest/v1/game_sessions', {
+  return request('/rest/v1/rpc/noir_create_session', {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Prefer: 'return=representation'
-    },
-    body: JSON.stringify(record)
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({
+      p_api_secret: SESSION_API_SECRET,
+      p_case_id: record.case_id,
+      p_state: record.state,
+      p_expires_at: record.expires_at
+    })
   });
-  return Array.isArray(rows) ? rows[0] : null;
 }
 
 export async function getOwnedGameSession(token, sessionId, ownerId) {
-  const query = new URLSearchParams({
-    id: `eq.${sessionId}`,
-    owner_id: `eq.${ownerId}`,
-    select: 'id,owner_id,case_id,status,state,updated_at,expires_at'
+  return request('/rest/v1/rpc/noir_get_session', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ p_api_secret: SESSION_API_SECRET, p_session_id: sessionId })
   });
-  const rows = await request(`/rest/v1/game_sessions?${query.toString()}`, {
-    headers: { Authorization: `Bearer ${token}` }
-  });
-  return Array.isArray(rows) ? rows[0] || null : null;
 }
 
 export async function updateOwnedGameSession(token, sessionId, ownerId, state, status = 'active') {
-  const query = new URLSearchParams({
-    id: `eq.${sessionId}`,
-    owner_id: `eq.${ownerId}`
-  });
-  await request(`/rest/v1/game_sessions?${query.toString()}`, {
-    method: 'PATCH',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Prefer: 'return=minimal'
-    },
-    body: JSON.stringify({ state, status, updated_at: new Date().toISOString() })
+  return request('/rest/v1/rpc/noir_update_session', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({
+      p_api_secret: SESSION_API_SECRET,
+      p_session_id: sessionId,
+      p_state: state,
+      p_status: status
+    })
   });
 }
