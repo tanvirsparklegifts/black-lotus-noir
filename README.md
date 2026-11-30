@@ -21,7 +21,7 @@ BLACK LOTUS is an independent product initiative under EliteAxis Global. NOIR fo
 - Express API for interrogation, case generation, and text-to-speech.
 - Optional Gemini API credentials kept on the server, never in browser source; device-native speech is the no-key audio fallback.
 - Two rotating, hand-authored demo cases when no Gemini key is configured; the core loop does not require a paid AI key.
-- Bounded AI response fields and request rate limiting.
+- Bounded AI response fields, a global API rate limit, and stricter per-feature limits for interrogation, case generation, and TTS.
 - Normalized evidence inventories, unique safe IDs for AI-generated exhibits, and filtered client evidence references.
 - Automated baseline tests and GitHub Actions build workflow.
 - Proprietary source notice, trademark usage policy, and security guidance.
@@ -96,6 +96,7 @@ Without a Gemini key, the app supplies a deterministic demo case and a scripted 
 - [Privacy notice draft](docs/PRIVACY.md) — describes current browser-local storage and server / optional AI-provider processing; not yet legally approved.
 - [Terms of use draft](docs/TERMS.md) — requires operator and jurisdiction-specific legal review before publication.
 - [Release readiness checklist](docs/RELEASE_CHECKLIST.md) — current evidence, blockers, and release gates.
+- [Server-authoritative session design](docs/SESSION_SECURITY_DESIGN.md) — required architecture before paid / production launch.
 - [Manual playtest guide](docs/PLAYTEST_GUIDE.md) — the final human QA sequence for all three playable cases.
 
 These documents are working drafts, not a declaration that the product has completed privacy, legal, security, or production review. The current status remains **early access**.
