@@ -7,6 +7,9 @@ import { normalizeEvidence, normalizeEvidenceIds, normalizeGeneratedEvidence, re
 import { supabaseConfigured, extractBearerToken, createAnonymousSession, verifyAccessToken, insertGameSession, getOwnedGameSession, updateOwnedGameSession, refreshAnonymousSession } from './supabase.js';
 
 const app = express();
+// Render terminates TLS and forwards the original client IP in X-Forwarded-For.
+// Trust the single Render proxy hop so express-rate-limit can identify clients safely.
+app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT || 8787);
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const TEXT_MODEL = process.env.GEMINI_TEXT_MODEL || 'gemini-2.5-flash';
