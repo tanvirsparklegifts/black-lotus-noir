@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { loadGame, saveGame, loadArchive, upsertArchive } from './persistence.js';
 import {
-  Volume2, VolumeX, Sparkles, BookOpen, FileText, Send, RefreshCw,
+  Volume2, VolumeX, Sparkles, BookOpen, FileText, Send, RefreshCw, LogOut,
   CheckCircle2, User, Search, Flame, X, ChevronRight, ShieldAlert, Mic, MicOff, Archive, Clock, RotateCcw, Copy, Download, Languages, MessageSquare, Lightbulb
 } from 'lucide-react';
 
@@ -109,6 +109,7 @@ export default function NoirStory() {
   const [authEmail, setAuthEmail] = useState('');
   const [authNotice, setAuthNotice] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
+  const [logoutLoading, setLogoutLoading] = useState(false);
   const audioRef = useRef(null);
   const audioUrlRef = useRef(null);
   const messagesEndRef = useRef(null);
@@ -578,6 +579,31 @@ export default function NoirStory() {
     }
   };
 
+  const handleLogout = async () => {
+    if (logoutLoading) return;
+    setLogoutLoading(true);
+    stopVoiceInput();
+    stopAudio();
+    liveModeRef.current = false;
+    setIsLiveMode(false);
+    requestRef.current?.abort();
+    const token = localStorage.getItem('bln_supabase_access_token');
+    try {
+      if (token) {
+        const response = await fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + token } });
+        if (!response.ok) throw new Error('The secure session could not be revoked. Please try again.');
+      }
+      localStorage.removeItem('bln_supabase_access_token');
+      localStorage.removeItem('bln_supabase_refresh_token');
+      setAuthNotice('You have securely signed out. Your saved case remains linked to this account.');
+      setAuthRequired(true);
+    } catch (err) {
+      setError(err.message || 'Could not sign out securely. Please try again.');
+    } finally {
+      setLogoutLoading(false);
+    }
+  };
+
   return (
     <main className="app-shell">
       {authRequired && <div className="overlay auth-overlay">
@@ -616,6 +642,7 @@ export default function NoirStory() {
             <button className="icon-button" title="Case notebook" onClick={() => setIsNotebookOpen(true)}><BookOpen size={17} /></button>
             
             <button className="gold-button small" onClick={() => setIsGeneratorOpen(true)}><Sparkles size={15} /> New Case</button>
+            {!authRequired && <button className="icon-button logout-button" type="button" title="Securely sign out" aria-label="Securely sign out" onClick={handleLogout} disabled={logoutLoading}><LogOut size={16} /> <span>{logoutLoading ? "Signing out…" : "Sign out"}</span></button>}
           </div>
         </header>
 
