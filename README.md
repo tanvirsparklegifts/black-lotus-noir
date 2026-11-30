@@ -65,7 +65,7 @@ Without a Gemini key, the app supplies a deterministic demo case and a scripted 
 ## Known limitations before production
 
 - Game progress and conversation history now persist in this browser using versioned local storage; this is not cloud backup and does not sync across devices.
-- User accounts, cloud saves, database persistence, and fully server-authoritative sessions remain future work. The current API still receives client-supplied case state and must not be treated as tamper-proof.
+- Supabase storage tables and owner-scoped RLS are prepared, but the Express API is not yet connected to them. User accounts, cloud saves, and fully server-authoritative sessions are not implemented. The current API still receives client-supplied case state and must not be treated as tamper-proof.
 - Add stronger abuse controls and complete privacy/data-retention review before public launch.
 - Free hosting tiers may sleep, impose quotas, or change terms; permanent zero-cost operation is not guaranteed.
 
@@ -97,6 +97,7 @@ Without a Gemini key, the app supplies a deterministic demo case and a scripted 
 - [Terms of use draft](docs/TERMS.md) — requires operator and jurisdiction-specific legal review before publication.
 - [Release readiness checklist](docs/RELEASE_CHECKLIST.md) — current evidence, blockers, and release gates.
 - [Server-authoritative session design](docs/SESSION_SECURITY_DESIGN.md) — required architecture before paid / production launch.
+- [Supabase storage readiness](docs/SUPABASE_STORAGE_READINESS.md) — verified database setup, RLS status, applied hardening, and the remaining API integration blocker.
 - [Manual playtest guide](docs/PLAYTEST_GUIDE.md) — the final human QA sequence for all three playable cases.
 
 These documents are working drafts, not a declaration that the product has completed privacy, legal, security, or production review. The current status remains **early access**.
