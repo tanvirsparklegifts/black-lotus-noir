@@ -320,8 +320,18 @@ app.post('/api/sessions', requireAuthenticatedUser, async (req, res) => {
   }
 });
 
+app.get('/api/sessions/:id', requireAuthenticatedUser, async (req, res) => {
+  try {
+    const session = await getOwnedGameSession(req.supabaseAccessToken, boundedText(req.params.id, 80), req.supabaseUser.id);
+    if (!session) return res.status(404).json({ error: 'Saved game session not found.' });
+    res.json({ sessionId: session.id, case: session.state?.caseData, state: session.state, status: session.status });
+  } catch {
+    res.status(502).json({ error: 'Could not load the saved game session.' });
+  }
+});
+
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'black-lotus-noir-api', aiConfigured: Boolean(GEMINI_API_KEY) });
+  res.json({ status: 'ok', service: 'black-lotus-noir-api', aiConfigured: Boolean(GEMINI_API_KEY), cloudSessionsConfigured: supabaseConfigured });
 });
 
 app.post('/api/interrogate', ...(supabaseConfigured ? [requireAuthenticatedUser] : []), async (req, res) => {
