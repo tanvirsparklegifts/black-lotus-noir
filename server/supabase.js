@@ -29,6 +29,13 @@ export async function createAnonymousSession() {
   });
 }
 
+export async function refreshAnonymousSession(refreshToken) {
+  return request('/auth/v1/token?grant_type=refresh_token', {
+    method: 'POST',
+    body: JSON.stringify({ refresh_token: refreshToken })
+  });
+}
+
 export async function verifyAccessToken(token) {
   if (!token) return null;
   try {
