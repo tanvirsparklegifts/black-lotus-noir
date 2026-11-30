@@ -31,7 +31,7 @@ const INITIAL_CHOICES = [
 ];
 
 async function apiRequest(path, body, signal) {
-  const token = sessionStorage.getItem('bln_supabase_access_token');
+  const token = localStorage.getItem('bln_supabase_access_token');
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
   const response = await fetch(path, {
@@ -110,7 +110,7 @@ export default function NoirStory() {
     let cancelled = false;
     const initializeCloudSession = async () => {
       try {
-        let token = sessionStorage.getItem('bln_supabase_access_token');
+        let token = localStorage.getItem('bln_supabase_access_token');
         if (!token) {
           const authResponse = await fetch('/api/auth/anonymous', {
             method: 'POST',
@@ -121,7 +121,8 @@ export default function NoirStory() {
           const authData = await authResponse.json();
           token = authData.accessToken;
           if (!token) return;
-          sessionStorage.setItem('bln_supabase_access_token', token);
+          localStorage.setItem('bln_supabase_access_token', token);
+          if (authData.refreshToken) localStorage.setItem('bln_supabase_refresh_token', authData.refreshToken);
         }
         const savedSessionId = localStorage.getItem('bln_game_session_id');
         const result = savedSessionId
