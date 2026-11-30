@@ -4,7 +4,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { normalizeEvidence, normalizeEvidenceIds, normalizeGeneratedEvidence, resolveClueDisclosure, canConfess, selectFallbackCase } from './game-engine.js';
-import { supabaseConfigured, extractBearerToken, createAnonymousSession, sendEmailOtp, verifyAccessToken, insertGameSession, getOwnedGameSession, updateOwnedGameSession, refreshAnonymousSession } from './supabase.js';
+import { supabaseConfigured, extractBearerToken, createAnonymousSession, sendEmailOtp, signOutUser, verifyAccessToken, insertGameSession, getOwnedGameSession, updateOwnedGameSession, refreshAnonymousSession } from './supabase.js';
 
 const app = express();
 // Render terminates TLS and forwards the original client IP in X-Forwarded-For.
@@ -354,6 +354,15 @@ app.post('/api/auth/anonymous', async (_req, res) => {
   } catch (error) {
     const disabled = /anonymous sign-ins are disabled|anonymous_provider_disabled/i.test(String(error?.message || ''));
     res.status(disabled ? 503 : 502).json({ error: disabled ? 'Enable Anonymous Sign-Ins in Supabase Authentication > Providers to start a cloud game.' : 'Could not create a secure player session. Check Supabase Auth configuration.' });
+  }
+});
+
+app.post('/api/auth/logout', requireAuthenticatedUser, async (req, res) => {
+  try {
+    await signOutUser(req.supabaseAccessToken);
+    res.status(204).end();
+  } catch {
+    res.status(502).json({ error: 'Could not revoke the secure player session. Please retry.' });
   }
 });
 
