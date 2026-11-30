@@ -13,7 +13,8 @@
 - [x] API request-size limit, baseline rate limiting, Helmet security headers, and exact-origin CORS allowlist are present.
 - [x] Evidence identifiers are normalized and client-supplied evidence references are filtered.
 - [x] Two hand-authored fallback cases are available without a paid AI provider.
-- [x] Automated API integration tests cover health, offline case rotation, scripted interrogation, invalid empty history, rejected CORS origins, and malformed JSON in CI.
+- [x] Automated API integration tests cover health, offline case rotation, scripted interrogation, invalid empty history, rejected CORS origins, malformed JSON, and no-key TTS behavior in CI.
+- [x] Unit tests verify AI-generated evidence is normalized to three safe unique IDs and invalid inventories fall back to a known-good set.
 - [x] The application displays a browser-local-save disclosure and links to the draft privacy notice and draft terms.
 
 ## Launch blockers — not yet verified or implemented
@@ -23,11 +24,12 @@
 - [ ] Run full gameplay QA for both fallback cases: clue unlock, evidence presentation, confession gate, fail state, replay, and browser refresh.
 - [ ] Test mobile and desktop layouts in real browsers and record screenshots / defects.
 - [ ] Verify keyboard navigation, visible focus, screen-reader labels, contrast, and reduced-motion behavior.
-- [ ] Complete server-authoritative session design. Do not trust client-supplied case definitions, discovered clues, patience, suspicion, or progression as authoritative.
+- [ ] Complete server-authoritative session design. Do not trust client-supplied case definitions, discovered clues, patience, suspicion, or progression as authoritative. This is a release blocker, not a documentation-only task.
 - [ ] Add abuse monitoring and operational alerting appropriate to the expected traffic.
 - [ ] Complete dependency and security review; assess request validation, error disclosure, rate-limit bypass, and denial-of-service risks.
 - [ ] Complete privacy, age eligibility, consumer terms, and jurisdiction review; publish approved notices and a monitored contact.
-- [ ] Add in-product privacy / terms links and a clear local-save disclosure.
+- [x] Add in-product links to the draft privacy notice and draft terms, plus a clear browser-local-save disclosure.
+- [ ] Complete legal review and publish approved privacy / terms notices with a monitored contact.
 - [ ] Test AI provider failure, quota exhaustion, invalid output, and TTS playback when a server-side provider key is configured.
 - [ ] Confirm backups / recovery only if and when a database or cloud-save service is introduced.
 - [ ] Confirm launch budget, provider limits, and free-tier cold-start behavior.
