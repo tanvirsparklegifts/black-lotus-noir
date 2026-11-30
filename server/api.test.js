@@ -211,3 +211,24 @@ test('Bengali confession phrases are recognized after the evidence threshold is 
   const data = await response.json();
   assert.equal(data.response.isConfessed, true);
 });
+
+
+test('TTS endpoint validates empty text before checking provider configuration', async () => {
+  const response = await fetch(`${baseUrl}/api/tts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: '   ' })
+  });
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /text is required/i);
+});
+
+test('TTS endpoint reports the expected no-key fallback state', async () => {
+  const response = await fetch(`${baseUrl}/api/tts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: 'A test line', gender: 'male', role: 'suspect', language: 'en-US' })
+  });
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /GEMINI_API_KEY/i);
+});
