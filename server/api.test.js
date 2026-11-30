@@ -232,3 +232,16 @@ test('TTS endpoint reports the expected no-key fallback state', async () => {
   assert.equal(response.status, 503);
   assert.match((await response.json()).error, /GEMINI_API_KEY/i);
 });
+
+test('TTS endpoint enforces a dedicated per-client request limit', async () => {
+  const responses = [];
+  for (let index = 0; index < 7; index += 1) {
+    responses.push(await fetch(`${baseUrl}/api/tts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: `Rate-limit probe ${index}` })
+    }));
+  }
+  assert.equal(responses.at(-1).status, 429);
+  assert.match((await responses.at(-1).json()).error, /too many voice requests/i);
+});
