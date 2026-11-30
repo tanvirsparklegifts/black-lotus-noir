@@ -30,10 +30,12 @@ jobs:
         env:
           BASE_URL: https://black-lotus-noir.onrender.com
       - name: Install Playwright browser
+        if: always()
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
       - name: Desktop and mobile browser smoke
+        if: always()
         run: node scripts/browser-smoke.mjs
         env:
           BASE_URL: https://black-lotus-noir.onrender.com
