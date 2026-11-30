@@ -65,7 +65,7 @@ Without a Gemini key, the app supplies a deterministic demo case and a scripted 
 ## Known limitations before production
 
 - Game progress and conversation history now persist in this browser using versioned local storage; this is not cloud backup and does not sync across devices.
-- Supabase storage tables and owner-scoped RLS are prepared, but the Express API is not yet connected to them. User accounts, cloud saves, and fully server-authoritative sessions are not implemented. The current API still receives client-supplied case state and must not be treated as tamper-proof.
+- Supabase storage tables and owner-scoped RLS are prepared, but the Express API is not yet connected to them. Supabase anonymous player sessions and server-authoritative interrogation are implemented in the current code path; live authentication, persistence, abuse, and concurrency tests remain outstanding. The current API still receives client-supplied case state and must not be treated as tamper-proof.
 - Add stronger abuse controls and complete privacy/data-retention review before public launch.
 - Free hosting tiers may sleep, impose quotas, or change terms; permanent zero-cost operation is not guaranteed.
 
@@ -86,7 +86,8 @@ Without a Gemini key, the app supplies a deterministic demo case and a scripted 
 - [x] Normalize evidence IDs and reject unknown/duplicate client evidence references.
 - [x] Normalize AI-generated case evidence to exactly three safe, unique exhibit IDs; fall back to a known-good evidence set when the model returns an invalid inventory.
 - [x] Add a second offline noir case and rotate between demo cases without a paid AI provider.
-- [ ] Add authenticated cloud saves and account isolation.
+- [x] Add authenticated Supabase-backed game sessions and server-side progression authority.
+- [ ] Add durable account upgrade / recovery and dedicated cloud-save slots.
 - [x] Normalize Gemini PCM speech output to WAV for browser playback.
 - [ ] Complete real-browser audio testing for Gemini TTS and device-native speech fallback.
 - [ ] Add authentication, privacy controls, and production deployment review.
@@ -96,7 +97,8 @@ Without a Gemini key, the app supplies a deterministic demo case and a scripted 
 - [Privacy notice draft](docs/PRIVACY.md) — describes current browser-local storage and server / optional AI-provider processing; not yet legally approved.
 - [Terms of use draft](docs/TERMS.md) — requires operator and jurisdiction-specific legal review before publication.
 - [Release readiness checklist](docs/RELEASE_CHECKLIST.md) — current evidence, blockers, and release gates.
-- [Server-authoritative session design](docs/SESSION_SECURITY_DESIGN.md) — required architecture before paid / production launch.
+- [Server-authoritative session design](docs/SESSION_SECURITY_DESIGN.md) — implementation boundary and remaining verification.
+- [Supabase storage readiness](docs/SUPABASE_STORAGE_READINESS.md) — Auth, secret-gated RPC, RLS and database integration status.
 - [Supabase storage readiness](docs/SUPABASE_STORAGE_READINESS.md) — verified database setup, RLS status, applied hardening, and the remaining API integration blocker.
 - [Manual playtest guide](docs/PLAYTEST_GUIDE.md) — the final human QA sequence for all three playable cases.
 
