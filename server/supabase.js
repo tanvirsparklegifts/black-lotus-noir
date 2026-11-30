@@ -5,7 +5,7 @@ const SESSION_API_SECRET = process.env.NOIR_SESSION_API_SECRET || '';
 export const supabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY && SESSION_API_SECRET);
 
 export function extractBearerToken(value) {
-  return typeof value === 'string' ? value.replace(/^Bearer\\s+/i, '').trim() : '';
+  return typeof value === 'string' ? value.replace(/^Bearer\s+/i, '').trim() : '';
 }
 
 async function request(path, options = {}) {
