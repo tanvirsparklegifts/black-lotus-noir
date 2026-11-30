@@ -326,7 +326,10 @@ async function persistAuthoritativeTurn(req, sessionRecord, history, latestMessa
   };
 }
 
-app.post('/api/auth/email', async (req, res) => {
+app.post('/api/auth/email', rateLimit({
+  windowMs: 15 * 60_000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false,
+  message: { error: 'Too many sign-in emails requested. Please wait before trying again.' }
+}), async (req, res) => {
   const email = boundedText(req.body?.email, 254).toLowerCase();
   if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
     return res.status(400).json({ error: 'Enter a valid email address.' });
