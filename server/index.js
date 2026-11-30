@@ -4,7 +4,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { normalizeEvidence, normalizeEvidenceIds, normalizeGeneratedEvidence, resolveClueDisclosure, canConfess, selectFallbackCase } from './game-engine.js';
-import { supabaseConfigured, extractBearerToken, createAnonymousSession, verifyAccessToken, insertGameSession, getOwnedGameSession, updateOwnedGameSession, refreshAnonymousSession } from './supabase.js';
+import { supabaseConfigured, extractBearerToken, createAnonymousSession, sendEmailOtp, verifyAccessToken, insertGameSession, getOwnedGameSession, updateOwnedGameSession, refreshAnonymousSession } from './supabase.js';
 
 const app = express();
 // Render terminates TLS and forwards the original client IP in X-Forwarded-For.
@@ -325,6 +325,22 @@ async function persistAuthoritativeTurn(req, sessionRecord, history, latestMessa
     history: transcript, status, version: nextState.version
   };
 }
+
+app.post('/api/auth/email', async (req, res) => {
+  const email = boundedText(req.body?.email, 254).toLowerCase();
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'Enter a valid email address.' });
+  }
+  if (!supabaseConfigured) return res.status(503).json({ error: 'Cloud authentication is not configured.' });
+  try {
+    const appUrl = process.env.PUBLIC_APP_URL || 'https://black-lotus-noir.onrender.com';
+    const redirectTo = new URL('/', appUrl).toString();
+    await sendEmailOtp(email, redirectTo);
+    res.json({ message: 'A secure sign-in link has been sent if this email can sign in. Check your inbox.' });
+  } catch {
+    res.status(502).json({ error: 'Could not send the sign-in email. Check Supabase Email Auth and SMTP settings.' });
+  }
+});
 
 app.post('/api/auth/anonymous', async (_req, res) => {
   try {
