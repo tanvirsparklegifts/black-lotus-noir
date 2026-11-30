@@ -4,6 +4,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { normalizeEvidence, normalizeEvidenceIds, normalizeGeneratedEvidence, resolveClueDisclosure, canConfess, selectFallbackCase } from './game-engine.js';
+import { supabaseConfigured, createAnonymousSession, verifyAccessToken, insertGameSession, getOwnedGameSession, updateOwnedGameSession } from './supabase.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 8787);
@@ -58,6 +59,24 @@ app.use('/api/tts', rateLimit({
   windowMs: 60_000, limit: 8, standardHeaders: 'draft-7', legacyHeaders: false,
   message: { error: 'Too many voice requests. Please wait before trying again.' }
 }));
+
+const starterCase = {
+  id: 'case-001',
+  title: 'The Black Lotus Smuggling Ring',
+  suspectName: 'Julian Vance',
+  suspectGender: 'male',
+  suspectTitle: 'Primary Suspect & Club Proprietor',
+  setting: 'The Backroom at The Velvet Viper, 1942',
+  background: 'Julian Vance is suspected of smuggling rare contraband through the city harbor. A silver cigarette case with mysterious chemical residues was found near Pier 14.',
+  secretTruth: 'Vance hid the smuggling manifests inside a safe behind a framed painting at Warehouse 4. He is terrified of his syndicate boss, Don Salieri.',
+  initialDialogue: 'The room is thick with cigar smoke. The gentleman across from you adjusts his tailored pinstripe suit.',
+  initialResponse: 'Good evening, Detective. I trust you have a good reason for dragging me away from my establishment at this hour?',
+  evidence: [
+    { id: 'ev-1', name: 'Engraved Cigarette Case', description: 'Silver case with monogram J.V., found at Pier 14.' },
+    { id: 'ev-2', name: 'Pier 14 Shipping Ledger', description: 'Log showing unscheduled midnight cargo drop-offs.' },
+    { id: 'ev-3', name: 'Torn Club Receipt', description: 'Receipt matching Velvet Viper stock, signed by Vance.' }
+  ]
+};
 
 const demoCase = {
   id: 'case-demo-002',
@@ -209,20 +228,131 @@ function normalizeInterrogation(value) {
   };
 }
 
+async function requireAuthenticatedUser(req, res, next) {
+  if (!supabaseConfigured) return res.status(503).json({ error: 'Cloud sessions are not configured.' });
+  const token = req.get('authorization')?.replace(/^Bearer\\s+/i, '');
+  if (!token) return res.status(401).json({ error: 'Sign-in required for a secure game session.' });
+  const user = await verifyAccessToken(token);
+  if (!user?.id) return res.status(401).json({ error: 'Your game session expired. Refresh and try again.' });
+  req.supabaseAccessToken = token;
+  req.supabaseUser = user;
+  next();
+}
+
+async function createStoredGameSession(req, caseData) {
+  const evidence = normalizeEvidence(caseData.evidence);
+  const initialState = {
+    caseData: { ...caseData, evidence },
+    patience: 85,
+    suspicion: 15,
+    emotionalState: 'Smug',
+    discoveredClues: [],
+    discoveredEvidenceIds: evidence.filter(item => item.discovered).map(item => item.id),
+    presentedEvidenceIds: [],
+    history: [
+      { speaker: 'narrator', text: caseData.initialDialogue },
+      { speaker: 'suspect', text: caseData.initialResponse, action: 'Studies the evidence with a guarded expression.' }
+    ],
+    version: 1
+  };
+  const row = await insertGameSession(req.supabaseAccessToken, {
+    owner_id: req.supabaseUser.id,
+    case_id: caseData.id,
+    status: 'active',
+    state: initialState,
+    expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+  });
+  if (!row?.id) throw new Error('Supabase did not return a new game session.');
+  return { sessionId: row.id, case: initialState.caseData, state: initialState };
+}
+
+async function persistAuthoritativeTurn(req, sessionRecord, history, latestMessage, presentedEvidenceIds, newlyUnlocked, response) {
+  const prior = sessionRecord.state || {};
+  const evidence = normalizeEvidence(prior.caseData?.evidence);
+  const discoveredEvidenceIds = normalizeEvidenceIds(prior.discoveredEvidenceIds, evidence);
+  if (newlyUnlocked?.id && !discoveredEvidenceIds.includes(newlyUnlocked.id)) discoveredEvidenceIds.push(newlyUnlocked.id);
+  const patience = Math.max(0, Math.min(100, (Number(prior.patience) || 0) + response.patienceDelta));
+  const suspicion = Math.max(0, Math.min(100, (Number(prior.suspicion) || 0) + response.suspicionDelta));
+  const discoveredClues = Array.isArray(prior.discoveredClues) ? [...prior.discoveredClues] : [];
+  if (response.clueDisclosed && !discoveredClues.includes(response.clueDisclosed)) discoveredClues.push(response.clueDisclosed);
+  const transcript = [
+    ...(Array.isArray(prior.history) ? prior.history : []),
+    { speaker: 'detective', text: latestMessage },
+    { speaker: 'suspect', text: response.dialogue, action: response.action, clue: response.clueDisclosed || null }
+  ].slice(-80);
+  const nextState = {
+    ...prior,
+    patience,
+    suspicion,
+    emotionalState: response.emotionalState,
+    discoveredEvidenceIds,
+    presentedEvidenceIds,
+    discoveredClues,
+    history: transcript,
+    version: (Number(prior.version) || 0) + 1
+  };
+  const status = response.isConfessed ? 'completed' : (patience <= 0 || suspicion >= 100 ? 'abandoned' : 'active');
+  await updateOwnedGameSession(req.supabaseAccessToken, sessionRecord.id, req.supabaseUser.id, nextState, status);
+  return {
+    patience, suspicion, emotionalState: nextState.emotionalState,
+    discoveredEvidenceIds, presentedEvidenceIds, discoveredClues,
+    history: transcript, status, version: nextState.version
+  };
+}
+
+app.post('/api/auth/anonymous', async (_req, res) => {
+  try {
+    if (!supabaseConfigured) return res.status(503).json({ error: 'Cloud sessions are not configured.' });
+    const session = await createAnonymousSession();
+    if (!session?.access_token || !session?.user?.id) return res.status(502).json({ error: 'Anonymous sign-in is not enabled for this project.' });
+    res.json({ accessToken: session.access_token, expiresIn: session.expires_in, userId: session.user.id });
+  } catch (error) {
+    res.status(502).json({ error: 'Could not create a secure player session. Check Supabase Auth configuration.' });
+  }
+});
+
+app.post('/api/sessions', requireAuthenticatedUser, async (req, res) => {
+  try {
+    const result = await createStoredGameSession(req, starterCase);
+    res.status(201).json(result);
+  } catch (error) {
+    res.status(502).json({ error: 'Could not save the game session. Check Supabase table permissions and Auth settings.' });
+  }
+});
+
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', service: 'black-lotus-noir-api', aiConfigured: Boolean(GEMINI_API_KEY) });
 });
 
-app.post('/api/interrogate', async (req, res) => {
+app.post('/api/interrogate', ...(supabaseConfigured ? [requireAuthenticatedUser] : []), async (req, res) => {
   try {
-    const caseData = req.body?.caseData || {};
-    const state = req.body?.state || {};
-    const history = normalizeHistory(req.body?.history);
+    let caseData = req.body?.caseData || {};
+    let state = req.body?.state || {};
+    let history = normalizeHistory(req.body?.history);
+    let sessionRecord = null;
+    let latestMessage = history.at(-1)?.parts?.[0]?.text || '';
+    let presentedIdsFromRequest = [];
+    if (supabaseConfigured) {
+      const sessionId = boundedText(req.body?.sessionId, 80);
+      latestMessage = boundedText(req.body?.message, 1200);
+      if (!sessionId || !latestMessage) return res.status(400).json({ error: 'A valid session and detective message are required.' });
+      sessionRecord = await getOwnedGameSession(req.supabaseAccessToken, sessionId, req.supabaseUser.id);
+      if (!sessionRecord || sessionRecord.status !== 'active') return res.status(404).json({ error: 'Active game session not found.' });
+      caseData = sessionRecord.state?.caseData || {};
+      state = sessionRecord.state || {};
+      const evidenceId = boundedText(req.body?.evidenceId, 48);
+      const knownEvidence = normalizeEvidence(caseData.evidence);
+      const discovered = normalizeEvidenceIds(state.discoveredEvidenceIds, knownEvidence);
+      if (evidenceId && !discovered.includes(evidenceId)) return res.status(400).json({ error: 'That evidence has not been discovered in this session.' });
+      presentedIdsFromRequest = normalizeEvidenceIds(state.presentedEvidenceIds, knownEvidence);
+      if (evidenceId && !presentedIdsFromRequest.includes(evidenceId)) presentedIdsFromRequest.push(evidenceId);
+      history = normalizeHistory([...(Array.isArray(state.history) ? state.history : []), { speaker: 'detective', text: latestMessage }]);
+    }
     if (!history.length) return res.status(400).json({ error: 'A detective message is required.' });
 
     const evidence = normalizeEvidence(caseData.evidence);
     const discoveredIds = normalizeEvidenceIds(state.discoveredEvidenceIds, evidence);
-    const presentedIds = normalizeEvidenceIds(state.presentedEvidenceIds, evidence);
+    const presentedIds = supabaseConfigured ? presentedIdsFromRequest : normalizeEvidenceIds(state.presentedEvidenceIds, evidence);
 
     if (!GEMINI_API_KEY) {
       const latestMessage = history.at(-1)?.parts?.[0]?.text || '';
@@ -247,11 +377,13 @@ app.post('/api/interrogate', async (req, res) => {
         ]
       });
       response.isConfessed = wantsConfession && canConfess(true, evidence, discoveredIds, newlyUnlocked?.id);
-      return res.json({
+      const payload = {
         response,
         newlyUnlockedEvidence: newlyUnlocked ? { id: newlyUnlocked.id, name: newlyUnlocked.name, description: newlyUnlocked.description } : null,
         mode: 'scripted-fallback'
-      });
+      };
+      if (sessionRecord) payload.authoritativeState = await persistAuthoritativeTurn(req, sessionRecord, history, latestMessage, presentedIds, newlyUnlocked, response);
+      return res.json(payload);
     }
 
     const responseLanguage = boundedText(req.body?.language, 24) || 'auto';
@@ -295,20 +427,26 @@ Stay in character with concise, sharp noir dialogue. IMPORTANT OUTPUT SEPARATION
     const newlyUnlocked = resolveClueDisclosure(response.clueDisclosed, evidence, discoveredIds, presentedIds);
     response.clueDisclosed = newlyUnlocked?.name || '';
     response.isConfessed = canConfess(response.isConfessed, evidence, discoveredIds, newlyUnlocked?.id);
-    res.json({
+    const payload = {
       response,
       newlyUnlockedEvidence: newlyUnlocked ? { id: newlyUnlocked.id, name: newlyUnlocked.name, description: newlyUnlocked.description } : null
-    });
+    };
+    if (sessionRecord) payload.authoritativeState = await persistAuthoritativeTurn(req, sessionRecord, history, latestMessage, presentedIds, newlyUnlocked, response);
+    res.json(payload);
   } catch (error) {
     res.status(502).json({ error: error.message || 'Interrogation failed.' });
   }
 });
 
-app.post('/api/cases/generate', async (req, res) => {
+app.post('/api/cases/generate', ...(supabaseConfigured ? [requireAuthenticatedUser] : []), async (req, res) => {
   if (!GEMINI_API_KEY) {
     const fallbackCases = [demoCase, alternateDemoCase];
     const excludedCaseId = boundedText(req.body?.excludeCaseId, 80);
     const nextCase = selectFallbackCase(fallbackCases, excludedCaseId);
+    if (supabaseConfigured) {
+      const session = await createStoredGameSession(req, nextCase);
+      return res.json({ ...session, mode: 'demo-fallback' });
+    }
     return res.json({ case: nextCase, mode: 'demo-fallback' });
   }
   try {
@@ -348,6 +486,10 @@ app.post('/api/cases/generate', async (req, res) => {
         id, name, description, discovered
       }))
     };
+    if (supabaseConfigured) {
+      const session = await createStoredGameSession(req, safeCase);
+      return res.json({ ...session, mode: 'ai' });
+    }
     res.json({ case: safeCase, mode: 'ai' });
   } catch (error) {
     res.status(502).json({ error: error.message || 'Case generation failed.' });
