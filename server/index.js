@@ -539,7 +539,7 @@ app.post('/api/cases/generate', ...(supabaseConfigured ? [requireAuthenticatedUs
   }
 });
 
-app.post('/api/tts', async (req, res) => {
+app.post('/api/tts', ...(supabaseConfigured ? [requireAuthenticatedUser] : []), async (req, res) => {
   try {
     const text = boundedText(req.body?.text, 900);
     const gender = req.body?.gender === 'female' ? 'female' : 'male';
