@@ -8,7 +8,7 @@ This notice describes the current early-access version of BLACK LOTUS / NOIR. It
 ## 1. Current product behavior
 
 - When Supabase Anonymous Sign-Ins are enabled, the game creates an anonymous Supabase Auth identity for a browser session and stores the active game session, case progression, and limited conversation transcript in the BLACK LOTUS Supabase database. The current project has this Auth provider disabled, so cloud gameplay is blocked until the operator enables it. This is not an email/password account and does not currently provide account recovery or cross-device identity sync.
-- The browser also keeps interface preferences, a local case archive, and the anonymous Supabase access/refresh tokens in local storage so the same browser can resume its session. Clearing browser storage can remove the local archive and authentication tokens; the server-side anonymous session is retained for up to seven days unless removed earlier under operational policy.
+- The browser also keeps interface preferences, a local case archive, and anonymous Supabase access/refresh tokens in local storage so the same browser can resume its session. Clearing browser storage can remove the local archive and authentication tokens. Server sessions have a seven-day expiry timestamp and are rejected by the API after expiry; this expiry is not proof that the database row or associated transcript has been physically deleted. A verified deletion/cleanup process must be implemented and tested before launch.
 - The game sends gameplay requests to the BLACK LOTUS / NOIR application server so the server can return case and interrogation responses. Automated systems process gameplay dialogue and progression; this is an AI-assisted fictional entertainment service, not a human investigation.
 - The application is hosted by Render. Render may process technical information such as IP address, request metadata, and service logs as part of hosting, security, and operations. Supabase provides authentication and database hosting and processes anonymous user identifiers, session state, and game dialogue. Consult Render's current privacy documentation for its processing details.
 - When a Gemini API key is configured by the operator, text submitted for AI interrogation, case generation, or voice generation may be sent to Google's Gemini service for processing. AI features are not available when the server-side key is absent; the offline scripted mode is used instead. Consult Google's current terms and privacy documentation for its processing details.
@@ -17,7 +17,7 @@ This notice describes the current early-access version of BLACK LOTUS / NOIR. It
 
 ## 2. Data and storage
 
-Local game data may remain in the browser until the user clears site data or local storage. Clearing it can remove saved progress. The current release does not offer a self-service export or deletion control for anonymous cloud sessions. Users can contact the operator to request deletion, once a monitored contact has been published.
+Local game data may remain in the browser until the user clears site data or local storage. Clearing it can remove saved progress. The current release does not offer a self-service export, correction, consent-withdrawal, or deletion control for anonymous cloud sessions. Before launch, the operator must publish a monitored privacy contact and implement a documented process to verify and respond to access, copy/portability, correction, objection, consent-withdrawal, and erasure requests. The contact cannot remain a placeholder.
 
 The application should not be represented as collecting no data: hosting and network infrastructure may process technical request data, and configured AI features process submitted content through the selected provider.
 
@@ -29,7 +29,7 @@ Gameplay content is processed by the application server and stored in the sessio
 
 The service uses automated systems to process gameplay text and generate fictional dialogue. This processing is disclosed here and in the in-product notice. Users can choose text input instead of microphone input. No consequential decisions about a real person are intended to be made by this game.
 
-For Bangladesh-facing services, the operator must assess the Personal Data Protection Act, 2026 (Act No. 63 of 2026), including lawful basis, notice of automated processing, data-subject rights, retention, processor controls, security, and cross-border transfer requirements. The authentic Bangla Gazette text is available through the [official Gazette PDF](https://vdpo.org/laws/bangladesh/personal-data-protection-act-63-2026-official-bangla.pdf). This draft is not a legal compliance determination.
+For Bangladesh-facing services, the Personal Data Protection Act, 2026 (Act No. 63 of 2026) is relevant, including its requirements on lawful basis and consent, notice, processor oversight, data-subject access/portability/correction/erasure rights, security, breach response, and cross-border transfers. The Act is deemed effective from 6 November 2025 except the specified delayed provisions. Supabase is configured in Singapore; the operator must document the actual Render and Google processing locations and assess the transfer conditions before launch. The authentic Bangla Gazette text is available through the [official Gazette PDF](https://vdpo.org/laws/bangladesh/personal-data-protection-act-63-2026-official-bangla.pdf). This draft is not a legal compliance determination.
 
 ## 5. Children and eligibility
 
@@ -46,6 +46,9 @@ This notice must be updated when accounts, analytics, payments, additional provi
 ## 8. Pre-launch publication checklist
 
 - [ ] Confirm the operating entity, registered address, and monitored privacy contact.
+- [ ] Implement and test physical deletion of expired sessions and user-requested deletion across Supabase, browser storage, logs, and any provider-held content where applicable.
+- [ ] Add an in-product privacy notice and affirmative consent before microphone/speech recognition and AI processing; provide a text-only path.
+- [ ] Publish the data-subject request channel and an operational workflow for access, portability, correction, objection, withdrawal, and erasure requests.
 - [ ] Obtain Bangladesh counsel's review of the Personal Data Protection Act, 2026 and the cross-border processing path (Render/Supabase Singapore; Google AI processing region depends on provider configuration).
 - [ ] Review Render, Supabase, and Google Gemini contractual terms, subprocessors, international transfer terms, and retention settings.
 - [ ] Confirm age eligibility, lawful basis, consent, and international-transfer requirements for launch markets.
