@@ -182,3 +182,32 @@ test('malformed JSON receives a safe 400 JSON response', async () => {
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { error: 'Invalid JSON request body.' });
 });
+
+
+test('Bengali confession phrases are recognized after the evidence threshold is met', async () => {
+  const caseData = {
+    title: 'A Test in Bangla',
+    suspectName: 'Morgan Vale',
+    evidence: [
+      { id: 'bn-1', name: 'Harbor Ledger', description: 'A cargo ledger.' },
+      { id: 'bn-2', name: 'Brass Key', description: 'A key from the dock office.' },
+      { id: 'bn-3', name: 'Sealed Letter', description: 'A letter linking the suspect to the shipment.' }
+    ]
+  };
+  const response = await fetch(`${baseUrl}/api/interrogate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      caseData,
+      state: {
+        discoveredEvidenceIds: ['bn-1', 'bn-2', 'bn-3'],
+        presentedEvidenceIds: ['bn-1', 'bn-2', 'bn-3']
+      },
+      language: 'bn-BD',
+      history: [{ speaker: 'detective', text: 'সব খুলে বলুন।' }]
+    })
+  });
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.response.isConfessed, true);
+});
