@@ -10,7 +10,7 @@
 - [x] Latest Render deployment reached `live`.
 - [x] Render application logs show the Node server listening on the assigned port.
 - [x] Server-side Gemini integration; no provider key is required for the scripted offline demo.
-- [x] API request-size limit, baseline rate limiting, Helmet security headers, and exact-origin CORS allowlist are present.
+- [x] API request-size limit, global and per-feature rate limits (interrogation, case generation, TTS), Helmet security headers, and exact-origin CORS allowlist are present.
 - [x] Evidence identifiers are normalized and client-supplied evidence references are filtered.
 - [x] Two hand-authored fallback cases are available without a paid AI provider.
 - [x] Automated API integration tests cover health, offline case rotation, scripted interrogation, invalid empty history, rejected CORS origins, malformed JSON, and no-key TTS behavior in CI.
@@ -24,7 +24,8 @@
 - [ ] Run full gameplay QA for the local starter case and both fallback cases using [PLAYTEST_GUIDE.md](PLAYTEST_GUIDE.md): clue unlock, evidence presentation, confession gate, fail state, replay, and browser refresh.
 - [ ] Test mobile and desktop layouts in real browsers and record screenshots / defects.
 - [ ] Verify keyboard navigation, visible focus, screen-reader labels, contrast, and reduced-motion behavior.
-- [ ] Complete server-authoritative session design. Do not trust client-supplied case definitions, discovered clues, patience, suspicion, or progression as authoritative. This is a release blocker, not a documentation-only task.
+- [x] Document the server-authoritative session target architecture and migration/test sequence in [SESSION_SECURITY_DESIGN.md](SESSION_SECURITY_DESIGN.md).
+- [ ] Implement and verify server-authoritative sessions. Do not trust client-supplied case definitions, discovered clues, patience, suspicion, or progression as authoritative. The design document is not an implementation; this remains a release blocker.
 - [ ] Add abuse monitoring and operational alerting appropriate to the expected traffic.
 - [ ] Complete dependency and security review; assess request validation, error disclosure, rate-limit bypass, and denial-of-service risks.
 - [ ] Complete privacy, age eligibility, consumer terms, and jurisdiction review; publish approved notices and a monitored contact.
