@@ -4,9 +4,12 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { normalizeEvidence, normalizeEvidenceIds, normalizeGeneratedEvidence, resolveClueDisclosure, canConfess, selectFallbackCase } from './game-engine.js';
-import { supabaseConfigured, createAnonymousSession, verifyAccessToken, insertGameSession, getOwnedGameSession, updateOwnedGameSession, refreshAnonymousSession } from './supabase.js';
+import { supabaseConfigured, extractBearerToken, createAnonymousSession, sendEmailOtp, verifyAccessToken, insertGameSession, getOwnedGameSession, updateOwnedGameSession, refreshAnonymousSession } from './supabase.js';
 
 const app = express();
+// Render terminates TLS and forwards the original client IP in X-Forwarded-For.
+// Trust the single Render proxy hop so express-rate-limit can identify clients safely.
+app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT || 8787);
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const TEXT_MODEL = process.env.GEMINI_TEXT_MODEL || 'gemini-2.5-flash';
@@ -230,13 +233,22 @@ function normalizeInterrogation(value) {
 
 async function requireAuthenticatedUser(req, res, next) {
   if (!supabaseConfigured) return res.status(503).json({ error: 'Cloud sessions are not configured.' });
-  const token = req.get('authorization')?.replace(/^Bearer\\s+/i, '');
+  const token = extractBearerToken(req.get('authorization'));
   if (!token) return res.status(401).json({ error: 'Sign-in required for a secure game session.' });
   const user = await verifyAccessToken(token);
   if (!user?.id) return res.status(401).json({ error: 'Your game session expired. Refresh and try again.' });
   req.supabaseAccessToken = token;
   req.supabaseUser = user;
   next();
+}
+
+function requireSecureGameMode(req, res, next) {
+  // Never fall back to client-authoritative game state in production.
+  if (process.env.NODE_ENV === 'production' && !supabaseConfigured) {
+    return res.status(503).json({ error: 'Secure cloud sessions are required but are not configured.' });
+  }
+  if (supabaseConfigured) return requireAuthenticatedUser(req, res, next);
+  return next();
 }
 
 function publicCaseForPlayer(caseData, discoveredIds = []) {
@@ -314,6 +326,25 @@ async function persistAuthoritativeTurn(req, sessionRecord, history, latestMessa
   };
 }
 
+app.post('/api/auth/email', rateLimit({
+  windowMs: 15 * 60_000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false,
+  message: { error: 'Too many sign-in emails requested. Please wait before trying again.' }
+}), async (req, res) => {
+  const email = boundedText(req.body?.email, 254).toLowerCase();
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'Enter a valid email address.' });
+  }
+  if (!supabaseConfigured) return res.status(503).json({ error: 'Cloud authentication is not configured.' });
+  try {
+    const appUrl = process.env.PUBLIC_APP_URL || 'https://black-lotus-noir.onrender.com';
+    const redirectTo = new URL('/', appUrl).toString();
+    await sendEmailOtp(email, redirectTo);
+    res.json({ message: 'A secure sign-in link has been sent if this email can sign in. Check your inbox.' });
+  } catch {
+    res.status(502).json({ error: 'Could not send the sign-in email. Check Supabase Email Auth and SMTP settings.' });
+  }
+});
+
 app.post('/api/auth/anonymous', async (_req, res) => {
   try {
     if (!supabaseConfigured) return res.status(503).json({ error: 'Cloud sessions are not configured.' });
@@ -367,7 +398,7 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', service: 'black-lotus-noir-api', aiConfigured: Boolean(GEMINI_API_KEY), cloudSessionsConfigured: supabaseConfigured, sessionApiVersion: 2 });
 });
 
-app.post('/api/interrogate', ...(supabaseConfigured ? [requireAuthenticatedUser] : []), async (req, res) => {
+app.post('/api/interrogate', requireSecureGameMode, async (req, res) => {
   try {
     let caseData = req.body?.caseData || {};
     let state = req.body?.state || {};
@@ -481,7 +512,7 @@ Stay in character with concise, sharp noir dialogue. IMPORTANT OUTPUT SEPARATION
   }
 });
 
-app.post('/api/cases/generate', ...(supabaseConfigured ? [requireAuthenticatedUser] : []), async (req, res) => {
+app.post('/api/cases/generate', requireSecureGameMode, async (req, res) => {
   if (!GEMINI_API_KEY) {
     const fallbackCases = [demoCase, alternateDemoCase];
     const excludedCaseId = boundedText(req.body?.excludeCaseId, 80);
@@ -539,7 +570,7 @@ app.post('/api/cases/generate', ...(supabaseConfigured ? [requireAuthenticatedUs
   }
 });
 
-app.post('/api/tts', ...(supabaseConfigured ? [requireAuthenticatedUser] : []), async (req, res) => {
+app.post('/api/tts', requireSecureGameMode, async (req, res) => {
   try {
     const text = boundedText(req.body?.text, 900);
     const gender = req.body?.gender === 'female' ? 'female' : 'male';

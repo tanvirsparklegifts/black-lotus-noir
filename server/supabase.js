@@ -4,6 +4,10 @@ const SESSION_API_SECRET = process.env.NOIR_SESSION_API_SECRET || '';
 
 export const supabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY && SESSION_API_SECRET);
 
+export function extractBearerToken(value) {
+  return typeof value === 'string' ? (value.match(/^Bearer\s+(.+)$/i)?.[1] || '').trim() : '';
+}
+
 async function request(path, options = {}) {
   if (!supabaseConfigured) throw new Error('Supabase is not configured on the server.');
   const response = await fetch(`${SUPABASE_URL}${path}`, {
@@ -20,6 +24,14 @@ async function request(path, options = {}) {
     throw new Error(String(message).slice(0, 220));
   }
   return data;
+}
+
+export async function sendEmailOtp(email, redirectTo) {
+  const redirect = encodeURIComponent(redirectTo);
+  return request(`/auth/v1/otp?redirect_to=${redirect}`, {
+    method: 'POST',
+    body: JSON.stringify({ email, create_user: true })
+  });
 }
 
 export async function createAnonymousSession() {

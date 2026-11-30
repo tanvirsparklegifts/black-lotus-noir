@@ -22,7 +22,7 @@ before(async () => {
     env: {
       ...process.env,
       PORT: String(port),
-      NODE_ENV: 'production',
+      NODE_ENV: 'test',
       CLIENT_ORIGIN: 'https://allowed.example',
       GEMINI_API_KEY: ''
     },
@@ -43,6 +43,24 @@ before(async () => {
 
 after(() => {
   if (child && child.exitCode === null) child.kill('SIGTERM');
+});
+
+test('email auth validates addresses and rate-limits magic-link requests', async () => {
+  let response;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    response = await fetch(`${baseUrl}/api/auth/email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'not-an-email' })
+    });
+    assert.equal(response.status, 400);
+  }
+  response = await fetch(`${baseUrl}/api/auth/email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'not-an-email' })
+  });
+  assert.equal(response.status, 429);
 });
 
 test('health endpoint reports scripted mode without a provider key', async () => {
@@ -112,6 +130,14 @@ test('scripted interrogation responds with bounded structured output', async () 
   assert.equal(typeof data.response.dialogue, 'string');
   assert.ok(data.response.dialogue.length > 0);
   assert.ok(data.response.suggestedChoices.length <= 3);
+});
+
+test('forwarded client IP headers are accepted behind the Render proxy', async () => {
+  const response = await fetch(`${baseUrl}/api/health`, {
+    headers: { 'X-Forwarded-For': '203.0.113.10' }
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).status, 'ok');
 });
 
 test('same-origin browser requests work even when their origin is not separately allowlisted', async () => {
@@ -246,4 +272,47 @@ test('TTS endpoint enforces a dedicated per-client request limit', async () => {
   }
   assert.equal(responses.at(-1).status, 429);
   assert.match((await responses.at(-1).json()).error, /too many voice requests/i);
+});
+
+
+test('production rejects client-authoritative gameplay when Supabase is not configured', async () => {
+  const port = await freePort();
+  const url = `http://127.0.0.1:${port}`;
+  const productionServer = spawn(process.execPath, ['server/index.js'], {
+    cwd: process.cwd(),
+    env: {
+      ...process.env,
+      PORT: String(port),
+      NODE_ENV: 'production',
+      CLIENT_ORIGIN: 'https://allowed.example',
+      SUPABASE_URL: '',
+      SUPABASE_PUBLISHABLE_KEY: '',
+      NOIR_SESSION_API_SECRET: '',
+      GEMINI_API_KEY: ''
+    },
+    stdio: 'ignore'
+  });
+
+  try {
+    const deadline = Date.now() + 8000;
+    let ready = false;
+    while (Date.now() < deadline) {
+      if (productionServer.exitCode !== null) throw new Error(`Production API exited with code ${productionServer.exitCode}`);
+      try {
+        const response = await fetch(`${url}/api/health`);
+        if (response.ok) { ready = true; break; }
+      } catch {}
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    assert.equal(ready, true, 'production API becomes ready');
+    const response = await fetch(`${url}/api/interrogate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ caseData: { secretTruth: 'forged' }, history: [{ speaker: 'detective', text: 'Tell me the truth.' }] })
+    });
+    assert.equal(response.status, 503);
+    assert.match((await response.json()).error, /secure cloud sessions are required/i);
+  } finally {
+    if (productionServer.exitCode === null) productionServer.kill('SIGTERM');
+  }
 });

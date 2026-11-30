@@ -105,6 +105,10 @@ export default function NoirStory() {
   const [isListening, setIsListening] = useState(false);
   const [isLiveMode, setIsLiveMode] = useState(false);
   const [error, setError] = useState('');
+  const [authRequired, setAuthRequired] = useState(false);
+  const [authEmail, setAuthEmail] = useState('');
+  const [authNotice, setAuthNotice] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
   const audioRef = useRef(null);
   const audioUrlRef = useRef(null);
   const messagesEndRef = useRef(null);
@@ -125,6 +129,18 @@ export default function NoirStory() {
   }, [currentCase, gameState, patience, suspicion, emotionalState, history, suggestedChoices, evidenceList, discoveredClues, discoveredEvidenceIds, presentedEvidenceIds, caseStatus, detectiveGender, voiceLanguage]);
 
   useEffect(() => {
+    // Supabase magic links return the short-lived session in the URL fragment.
+    const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const accessToken = fragment.get('access_token');
+    const refreshToken = fragment.get('refresh_token');
+    if (accessToken) {
+      localStorage.setItem('bln_supabase_access_token', accessToken);
+      if (refreshToken) localStorage.setItem('bln_supabase_refresh_token', refreshToken);
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     const initializeCloudSession = async () => {
       try {
@@ -137,7 +153,8 @@ export default function NoirStory() {
           });
           if (!authResponse.ok) {
             const authError = await authResponse.json().catch(() => ({}));
-            setError(authError.error || 'Cloud sign-in is not available.');
+            if (authResponse.status === 503) setAuthRequired(true);
+            else setError(authError.error || 'Cloud sign-in is not available.');
             return;
           }
           const authData = await authResponse.json();
@@ -156,6 +173,7 @@ export default function NoirStory() {
             }).catch(() => apiRequest('/api/sessions', {}))
           : await apiRequest('/api/sessions', {});
         if (cancelled || !result?.sessionId || !result?.case) return;
+        setAuthRequired(false);
         setSessionId(result.sessionId);
         localStorage.setItem('bln_game_session_id', result.sessionId);
         const loadedState = result.state || {};
@@ -553,8 +571,41 @@ export default function NoirStory() {
     ]);
   };
 
+  const requestEmailSignIn = async (event) => {
+    event.preventDefault();
+    setAuthLoading(true);
+    setAuthNotice('');
+    try {
+      const response = await fetch('/api/auth/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: authEmail })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Could not send a sign-in link.');
+      setAuthNotice(data.message || 'Check your inbox for the secure sign-in link.');
+    } catch (err) {
+      setAuthNotice(err.message || 'Could not send a sign-in link.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
   return (
     <main className="app-shell">
+      {authRequired && <div className="overlay auth-overlay">
+        <section className="modal auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+          <div className="drawer-head"><h2 id="auth-title">SECURE PLAYER SIGN-IN</h2></div>
+          <p>Enter your email to receive a one-time sign-in link. Your investigation will be saved to your secure cloud session.</p>
+          <form onSubmit={requestEmailSignIn}>
+            <label htmlFor="auth-email">EMAIL ADDRESS</label>
+            <input id="auth-email" className="auth-email-input" type="email" autoComplete="email" required value={authEmail} onChange={event => setAuthEmail(event.target.value)} placeholder="you@example.com" />
+            <button className="gold-button" type="submit" disabled={authLoading}>{authLoading ? 'Sending…' : 'Send secure sign-in link'}</button>
+          </form>
+          {authNotice && <p className="auth-notice" role="status">{authNotice}</p>}
+          <p className="muted">Use the same browser after opening the email link. No password is required.</p>
+        </section>
+      </div>}
       <div className="noise" />
       <section className="game-panel">
         <header className="topbar">

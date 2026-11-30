@@ -229,3 +229,5 @@
   .voice-role-control{min-width:0;padding:5px 6px;font-size:7px}
   .voice-role-control select{max-width:100%;font-size:9px}
 }
+
+.auth-modal .drawer-head{margin-bottom:12px}.auth-modal .drawer-head h2{color:#e8c58c;font:600 12px 'DM Mono';letter-spacing:.14em}.auth-modal form{display:grid;gap:9px;margin-top:16px}.auth-modal form label{font:10px 'DM Mono';letter-spacing:.12em;color:#c5a16d}.auth-email-input{width:100%;box-sizing:border-box;background:#0c0b09;border:1px solid #59452e;border-radius:4px;padding:12px;color:#f1e4cf;font:13px 'DM Mono';outline:none}.auth-email-input:focus{border-color:#c99a55;box-shadow:0 0 0 2px #c99a5522}.auth-modal .gold-button{width:100%;justify-content:center}.auth-notice{padding:9px 10px;background:#21180d;border:1px solid #59452e;border-radius:4px;color:#e5c58d!important}.auth-overlay{z-index:1000}
