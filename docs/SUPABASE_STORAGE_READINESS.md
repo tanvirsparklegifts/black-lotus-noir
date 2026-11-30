@@ -30,8 +30,10 @@
 - Server code derives the player from the verified bearer token, rejects evidence not yet discovered in that session, calculates progression, enforces the confession gate, and persists each turn.
 - The legacy client-authoritative path remains available only when Supabase server configuration is absent (for local demo/test mode); the live Render service is configured to use the authenticated path.
 
-**Important remaining verification:** anonymous sign-in must be enabled in Supabase Auth; live create/resume/turn/forged-evidence/cross-user tests must pass after deployment. Turn versioning is enforced with an optimistic concurrency check; live stale-write tests and full request replay protection still need verification. Cloud save currently persists game sessions; the separate `game_saves` table is not yet used by a dedicated save API.
+**Blocking configuration discovered by live CI:** Supabase Auth currently returns `422 anonymous_provider_disabled`. Anonymous Sign-Ins are disabled for this project. The connector available in this workspace cannot change Auth provider toggles. Enable it in Supabase Dashboard → Authentication → Providers → Anonymous Sign-Ins, then rerun the live smoke workflow. Until this is enabled, the secure API intentionally rejects gameplay requests rather than falling back to client-authoritative state.
 
-Never put a service-role/secret key in Vite variables, browser code, Git, or this document. The publishable key is not a secret; `NOIR_SESSION_API_SECRET` is server-only.
+After enabling: live create/resume/turn/forged-evidence/cross-user tests, Gemini/TTS provider checks, and desktop/mobile browser checks must pass. Turn versioning is enforced with an optimistic concurrency check; live stale-write tests and full request replay protection still need verification. Cloud save currently persists game sessions; the separate `game_saves` table is not yet used by a dedicated save API.
+
+Never put a service-role/secret key in Vite variables, browser code, Git, or this document. The publishable key is not a secret; `NOIR_SESSION_API_SECRET` is server-only. The current app stores anonymous access and refresh tokens in browser local storage to resume a session on that browser; this remains a security-review item.
 
 Until live tests and manual QA pass, retain the early-access prototype classification.
