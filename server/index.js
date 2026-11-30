@@ -331,7 +331,7 @@ app.post('/api/auth/email', rateLimit({
   message: { error: 'Too many sign-in emails requested. Please wait before trying again.' }
 }), async (req, res) => {
   const email = boundedText(req.body?.email, 254).toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: 'Enter a valid email address.' });
   }
   if (!supabaseConfigured) return res.status(503).json({ error: 'Cloud authentication is not configured.' });
