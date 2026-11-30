@@ -3,7 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
-import { normalizeEvidence, normalizeEvidenceIds, resolveClueDisclosure, canConfess, selectFallbackCase } from './game-engine.js';
+import { normalizeEvidence, normalizeEvidenceIds, normalizeGeneratedEvidence, resolveClueDisclosure, canConfess, selectFallbackCase } from './game-engine.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 8787);
@@ -329,13 +329,10 @@ app.post('/api/cases/generate', async (req, res) => {
       secretTruth: boundedText(generated.secretTruth, 1200),
       initialDialogue: boundedText(generated.initialDialogue, 800),
       initialResponse: boundedText(generated.initialResponse, 800),
-      evidence: Array.isArray(generated.evidence) ? generated.evidence.slice(0, 5).map((e, i) => ({
-        id: boundedText(e.id, 40) || `ev-${i + 1}`,
-        name: boundedText(e.name, 100),
-        description: boundedText(e.description, 300)
-      })) : demoCase.evidence
+      evidence: normalizeGeneratedEvidence(generated.evidence, demoCase.evidence).map(({ id, name, description, discovered }) => ({
+        id, name, description, discovered
+      }))
     };
-    if (safeCase.evidence.length < 2) safeCase.evidence = demoCase.evidence;
     res.json({ case: safeCase, mode: 'ai' });
   } catch (error) {
     res.status(502).json({ error: error.message || 'Case generation failed.' });
