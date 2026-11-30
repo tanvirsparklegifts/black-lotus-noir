@@ -13,6 +13,7 @@ Configure these in the hosting provider's server-side environment settings:
 - `GEMINI_API_KEY`: optional server-only Gemini API key. Required for Gemini text generation and Gemini TTS.
 - `GEMINI_TEXT_MODEL`: optional; defaults to `gemini-2.5-flash`.
 - `GEMINI_TTS_MODEL`: optional; defaults to `gemini-3.8-flash-tts`.
+- `PUBLIC_APP_URL`: optional; defaults to `https://black-lotus-noir.onrender.com` and is used as the email magic-link redirect URL.
 
 Never add real credentials to GitHub, frontend environment variables, screenshots, or issue comments. Do not paste API keys into public issues or chat messages.
 
@@ -20,10 +21,11 @@ Never add real credentials to GitHub, frontend environment variables, screenshot
 
 1. Create/use the dedicated `black-lotus-noir` Supabase project.
 2. Apply the migrations in `supabase/migrations` in order.
-3. Enable **Anonymous Sign-Ins** under Supabase Authentication → Providers. The live smoke test must confirm this is enabled.
-4. Configure the Supabase URL, publishable key, and the generated `NOIR_SESSION_API_SECRET` as server-side Render variables.
-5. Confirm the `game_sessions` and `game_saves` tables have RLS enabled and no direct client grants. The application uses owner-scoped server RPC operations.
-6. Run the Supabase security advisor and review the documented SECURITY DEFINER RPC warnings before public launch.
+3. Enable the **Email** provider under Supabase Authentication → Providers and configure email delivery (SMTP) and confirmation/magic-link templates.
+4. Add `https://black-lotus-noir.onrender.com` to the Supabase Auth URL Configuration → Redirect URLs allowlist. If the anonymous provider is also enabled, the app uses it first; otherwise the UI falls back to passwordless email magic-link sign-in.
+5. Configure the Supabase URL, publishable key, and the generated `NOIR_SESSION_API_SECRET` as server-side Render variables.
+6. Confirm the `game_sessions` and `game_saves` tables have RLS enabled and no direct client grants. The application uses owner-scoped server RPC operations.
+7. Run the Supabase security advisor and review the documented SECURITY DEFINER RPC warnings before public launch.
 
 The API validates Supabase access tokens with the Auth user endpoint. Case data, hidden truth, evidence disclosure, interrogation state, and progression are stored and updated server-side. Production gameplay endpoints reject client-authoritative legacy request bodies if secure cloud sessions are not configured.
 
@@ -50,7 +52,7 @@ Run:
 - `node scripts/live-smoke.mjs` with `BASE_URL` set to the live service URL
 - `node scripts/browser-smoke.mjs` with `BASE_URL` set to the live service URL
 
-The live smoke test verifies anonymous sign-in, server-owned session creation and restore, hidden-truth redaction, forged-evidence rejection, persisted interrogation progression, cross-user isolation, CORS rejection, and Gemini TTS when the Gemini key is configured.
+When anonymous sign-in is enabled, the live smoke test verifies server-owned session creation and restore, hidden-truth redaction, forged-evidence rejection, persisted interrogation progression, cross-user isolation, CORS rejection, and Gemini TTS when the Gemini key is configured. If anonymous sign-in is disabled, it validates the email endpoint input and explicitly skips authenticated end-to-end session/TTS checks; complete those checks after opening a real magic link in the browser.
 
 ## Retention and launch limitations
 
