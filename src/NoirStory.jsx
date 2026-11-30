@@ -737,7 +737,7 @@ export default function NoirStory() {
 
       <footer className="creator-credit" aria-label="Creator credits">
         <span className="creator-mark">BL</span>
-        <span className="creator-copy">A NOIR EXPERIENCE BY <strong>TONMOY</strong><small>Created &amp; architected by Md Tanvir Ahammed Tonmoy · AI-assisted development</small><small>Progress and conversations are saved in this browser only. No player account or cloud sync is available.</small><small><a href="https://github.com/tanvirsparklegifts/black-lotus-noir/blob/main/docs/PRIVACY.md" target="_blank" rel="noreferrer">Privacy notice (draft)</a> · <a href="https://github.com/tanvirsparklegifts/black-lotus-noir/blob/main/docs/TERMS.md" target="_blank" rel="noreferrer">Terms (draft)</a></small></span>
+        <span className="creator-copy">A NOIR EXPERIENCE BY <strong>TONMOY</strong><small>Created &amp; architected by Md Tanvir Ahammed Tonmoy · AI-assisted development</small><small>Anonymous cloud sessions store game progress for up to 7 days; the local archive stays in this browser. AI and speech services may process dialogue or microphone transcripts. Do not enter sensitive personal information.</small><small><a href="https://github.com/tanvirsparklegifts/black-lotus-noir/blob/main/docs/PRIVACY.md" target="_blank" rel="noreferrer">Privacy notice (draft)</a> · <a href="https://github.com/tanvirsparklegifts/black-lotus-noir/blob/main/docs/TERMS.md" target="_blank" rel="noreferrer">Terms (draft)</a></small></span>
       </footer>
 
       {isNotebookOpen && <div className="overlay" onClick={() => setIsNotebookOpen(false)}>
