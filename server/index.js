@@ -44,6 +44,21 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '64kb' }));
 app.use('/api/', rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }));
 
+// Apply tighter per-feature limits so expensive AI endpoints cannot consume the
+// entire API budget from a single client. These are abuse controls, not auth.
+app.use('/api/interrogate', rateLimit({
+  windowMs: 60_000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false,
+  message: { error: 'Too many interrogation requests. Please wait before trying again.' }
+}));
+app.use('/api/cases/generate', rateLimit({
+  windowMs: 60_000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false,
+  message: { error: 'Too many case-generation requests. Please wait before trying again.' }
+}));
+app.use('/api/tts', rateLimit({
+  windowMs: 60_000, limit: 8, standardHeaders: 'draft-7', legacyHeaders: false,
+  message: { error: 'Too many voice requests. Please wait before trying again.' }
+}));
+
 const demoCase = {
   id: 'case-demo-002',
   title: 'The Ashes of Pier 9',
