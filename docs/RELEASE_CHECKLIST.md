@@ -19,14 +19,16 @@
 
 ## Launch blockers — not yet verified or implemented
 
-- [ ] Execute live HTTP smoke tests for the homepage, health endpoint, case generation, interrogation, invalid input, rate limiting, and CORS behavior from an external network.
+- [ ] Execute live HTTP smoke tests for the homepage, health endpoint, anonymous auth, session create/resume, interrogation, invalid input, rate limiting, and CORS behavior from an external network.
 - [x] Add automated coverage ensuring same-origin production requests remain functional without weakening the explicit cross-origin allowlist.
 - [ ] Run full gameplay QA for the local starter case and both fallback cases using [PLAYTEST_GUIDE.md](PLAYTEST_GUIDE.md): clue unlock, evidence presentation, confession gate, fail state, replay, and browser refresh.
 - [ ] Test mobile and desktop layouts in real browsers and record screenshots / defects.
 - [ ] Verify keyboard navigation, visible focus, screen-reader labels, contrast, and reduced-motion behavior.
 - [x] Document the server-authoritative session target architecture and migration/test sequence in [SESSION_SECURITY_DESIGN.md](SESSION_SECURITY_DESIGN.md).
-- [ ] Connect the Express API to Supabase Auth and the prepared storage tables; keep server credentials in Render secrets only.
-- [ ] Implement and verify server-authoritative sessions. Do not trust client-supplied case definitions, discovered clues, patience, suspicion, or progression as authoritative. The design document and database preparation are not an implementation; this remains a release blocker.
+- [x] Connect Express to Supabase Auth and secret-gated database RPCs; keep the server credential in Render secrets only.
+- [x] Implement the authenticated session path: canonical server-owned case state, server-validated evidence IDs, server-calculated progression, and server-side confession gate.
+- [x] Revoke direct `anon` / `authenticated` table grants and policies; hide unrevealed case details from client responses.
+- [ ] Verify anonymous sign-in, session creation/resume, persistence, forged-evidence rejection, cross-user isolation, expired sessions, stale/concurrent turns, and replay resistance against the live deployment.
 - [ ] Add abuse monitoring and operational alerting appropriate to the expected traffic.
 - [ ] Complete dependency and security review; assess request validation, error disclosure, rate-limit bypass, and denial-of-service risks.
 - [ ] Complete privacy, age eligibility, consumer terms, and jurisdiction review; publish approved notices and a monitored contact.
