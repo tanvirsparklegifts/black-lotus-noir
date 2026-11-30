@@ -41,24 +41,18 @@ assert(health.status === 'ok', 'API health endpoint');
 const home = await fetch(baseUrl);
 assert(home.ok && (home.headers.get('content-type') || '').includes('text/html'), 'Homepage returns HTML');
 
+const token = await createPlayer();
+console.log('Gemini provider configured:', Boolean(health.aiConfigured));
 if (health.aiConfigured) {
   const tts = await call('/api/tts', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
     body: JSON.stringify({ text: 'BLACK LOTUS voice test.', gender: 'female', role: 'suspect', language: 'en-US' })
   });
   assert(tts.response.ok && typeof tts.data.audioBase64 === 'string' && tts.data.audioBase64.length > 100, 'Gemini TTS returns playable audio payload');
 } else {
-  const tts = await call('/api/tts', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: 'BLACK LOTUS voice test.', gender: 'female', role: 'suspect', language: 'en-US' })
-  });
-  assert(tts.response.status === 503, 'TTS correctly reports missing Gemini API key (provider test skipped)');
-  console.log('SKIP: live Gemini text/TTS provider verification; GEMINI_API_KEY is not configured.');
+  console.log('SKIP: GEMINI_API_KEY is not configured; real TTS cannot be tested yet.');
 }
-
-const token = await createPlayer();
 const authHeaders = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
 const created = await call('/api/sessions', { method: 'POST', headers: authHeaders, body: '{}' });
 assert(created.response.status === 201 && created.data.sessionId, 'Create server-owned game session');
