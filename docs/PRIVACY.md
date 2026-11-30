@@ -7,23 +7,23 @@ This notice describes the current early-access version of BLACK LOTUS / NOIR. It
 
 ## 1. Current product behavior
 
-- When Supabase Anonymous Sign-Ins are enabled, the game creates an anonymous Supabase Auth identity for a browser session and stores the active game session, case progression, and limited conversation transcript in the BLACK LOTUS Supabase database. The current project has this Auth provider disabled, so cloud gameplay is blocked until the operator enables it. This is not an email/password account and does not currently provide account recovery or cross-device identity sync.
-- The browser also keeps interface preferences, a local case archive, and anonymous Supabase access/refresh tokens in local storage so the same browser can resume its session. Clearing browser storage can remove the local archive and authentication tokens. Server sessions have a seven-day expiry timestamp and are rejected by the API after expiry; this expiry is not proof that the database row or associated transcript has been physically deleted. A verified deletion/cleanup process must be implemented and tested before launch.
+- The game first attempts a Supabase anonymous identity when that provider is enabled. If anonymous sign-in is unavailable, the application offers a passwordless email magic link through the Supabase Email provider. After successful authentication, the active game session, case progression, and limited conversation transcript are stored in the BLACK LOTUS Supabase database under the authenticated user. Email sign-in depends on the operator's email-provider, SMTP, and redirect-URL configuration.
+- The browser also keeps interface preferences, a local case archive, and Supabase access/refresh tokens in local storage so the same browser can resume its session. Clearing browser storage can remove the local archive and authentication tokens. Server sessions have a seven-day expiry timestamp and are rejected by the API after expiry; this expiry is not proof that the database row or associated transcript has been physically deleted. A verified deletion/cleanup process must be implemented and tested before launch.
 - The game sends gameplay requests to the BLACK LOTUS / NOIR application server so the server can return case and interrogation responses. Automated systems process gameplay dialogue and progression; this is an AI-assisted fictional entertainment service, not a human investigation.
-- The application is hosted by Render. Render may process technical information such as IP address, request metadata, and service logs as part of hosting, security, and operations. Supabase provides authentication and database hosting and processes anonymous user identifiers, session state, and game dialogue. Consult Render's current privacy documentation for its processing details.
+- The application is hosted by Render. Render may process technical information such as IP address, request metadata, and service logs as part of hosting, security, and operations. Supabase provides authentication and database hosting and processes account identifiers (anonymous or email-authenticated), session state, and game dialogue. Consult Render's current privacy documentation for its processing details.
 - When a Gemini API key is configured by the operator, text submitted for AI interrogation, case generation, or voice generation may be sent to Google's Gemini service for processing. AI features are not available when the server-side key is absent; the offline scripted mode is used instead. Consult Google's current terms and privacy documentation for its processing details.
 - When microphone input is enabled, the browser's speech-recognition implementation may process audio to produce a transcript. The application does not intentionally retain raw microphone recordings; the browser/provider may have its own processing and retention practices.
 - Do not submit passwords, payment details, government identifiers, voiceprints, confidential business information, or other sensitive personal information in game messages.
 
 ## 2. Data and storage
 
-Local game data may remain in the browser until the user clears site data or local storage. Clearing it can remove saved progress. The current release does not offer a self-service export, correction, consent-withdrawal, or deletion control for anonymous cloud sessions. Before launch, the operator must publish a monitored privacy contact and implement a documented process to verify and respond to access, copy/portability, correction, objection, consent-withdrawal, and erasure requests. The contact cannot remain a placeholder.
+Local game data may remain in the browser until the user clears site data or local storage. Clearing it can remove saved progress. The current release does not offer a self-service export, correction, consent-withdrawal, or deletion control for cloud sessions. Before launch, the operator must publish a monitored privacy contact and implement a documented process to verify and respond to access, copy/portability, correction, objection, consent-withdrawal, and erasure requests. The contact cannot remain a placeholder.
 
 The application should not be represented as collecting no data: hosting and network infrastructure may process technical request data, and configured AI features process submitted content through the selected provider.
 
 ## 3. Sharing and service providers
 
-Gameplay content is processed by the application server and stored in the session database while the session is retained. Supabase Auth creates an anonymous player identity. If Gemini features are enabled, relevant prompts and gameplay dialogue are sent to Google Gemini. The application is hosted by Render. Provider processing, retention, and international-transfer terms are governed by those providers' current policies and the operator's account configuration.
+Gameplay content is processed by the application server and stored in the session database while the session is retained. Supabase Auth creates or authenticates a player identity through anonymous sign-in (if enabled) or passwordless email sign-in. If Gemini features are enabled, relevant prompts and gameplay dialogue are sent to Google Gemini. The application is hosted by Render. Provider processing, retention, and international-transfer terms are governed by those providers' current policies and the operator's account configuration.
 
 ## 4. Automated processing and applicable law
 
@@ -37,7 +37,7 @@ Age eligibility and parental-consent requirements must be confirmed for the coun
 
 ## 6. Security
 
-The project uses server-side storage for provider credentials and applies request-size limits, rate limiting, security headers, and origin checks. These measures reduce risk but do not guarantee security. The current game API is not fully server-authoritative, and the product has not completed an independent security assessment.
+The project uses server-side storage for provider credentials and applies request-size limits, rate limiting, security headers, and origin checks. These measures reduce risk but do not guarantee security. The cloud-session build stores authoritative case and interrogation progression server-side, but the live authenticated flow still requires end-to-end verification and the product has not completed an independent security assessment.
 
 ## 7. Changes and contact
 
