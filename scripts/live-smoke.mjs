@@ -45,6 +45,7 @@ assert(health.status === 'ok', 'API health endpoint');
 const home = await fetch(baseUrl);
 assert(home.ok && (home.headers.get('content-type') || '').includes('text/html'), 'Homepage returns HTML');
 
+console.log('Gemini provider configured:', Boolean(health.aiConfigured));
 const token = await createPlayer();
 if (!token) {
   const invalidEmail = await call('/api/auth/email', {
@@ -57,7 +58,6 @@ if (!token) {
   console.log('BLACK LOTUS partial live smoke completed; browser email-link verification remains required.');
   process.exit(0);
 }
-console.log('Gemini provider configured:', Boolean(health.aiConfigured));
 if (health.aiConfigured) {
   const tts = await call('/api/tts', {
     method: 'POST',
