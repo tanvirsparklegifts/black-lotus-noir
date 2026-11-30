@@ -19,10 +19,12 @@
 
 ## Launch blockers — not yet verified or implemented
 
-- [ ] Pass the automated live HTTP smoke suite in GitHub Actions: homepage/health, anonymous auth, session create/resume, hidden-truth redaction, forged-evidence rejection, progression persistence, cross-user isolation, CORS, and TTS provider state.
+- [x] Live HTTP smoke confirmed homepage and health endpoints respond successfully.
+- [ ] Pass the remaining live HTTP smoke suite: anonymous auth, session create/resume, hidden-truth redaction, forged-evidence rejection, progression persistence, cross-user isolation, CORS, and TTS provider state. Current blocker: Supabase returns `422 anonymous_provider_disabled`.
 - [x] Add automated coverage ensuring same-origin production requests remain functional without weakening the explicit cross-origin allowlist.
 - [ ] Run full gameplay QA for the local starter case and both fallback cases using [PLAYTEST_GUIDE.md](PLAYTEST_GUIDE.md): clue unlock, evidence presentation, confession gate, fail state, replay, and browser refresh.
-- [ ] Pass the automated Chromium desktop/mobile rendering and overflow checks in GitHub Actions; manually inspect screenshots and record visual defects.
+- [x] Pass automated Chromium desktop/mobile rendering and horizontal-overflow checks in GitHub Actions; both 1440px desktop and 390px mobile passed.
+- [ ] Manually inspect the [browser screenshots artifact](https://github.com/tanvirsparklegifts/black-lotus-noir/actions/runs/46389559763) and record any visual defects.
 - [ ] Verify keyboard navigation, visible focus, screen-reader labels, contrast, and reduced-motion behavior.
 - [x] Document the server-authoritative session target architecture and migration/test sequence in [SESSION_SECURITY_DESIGN.md](SESSION_SECURITY_DESIGN.md).
 - [x] Connect Express to Supabase Auth and secret-gated database RPCs; keep the server credential in Render secrets only.
