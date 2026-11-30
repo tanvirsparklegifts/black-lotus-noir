@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeEvidence, normalizeEvidenceIds, resolveClueDisclosure, canConfess } from './game-engine.js';
+import { normalizeEvidence, normalizeEvidenceIds, normalizeGeneratedEvidence, resolveClueDisclosure, canConfess } from './game-engine.js';
 
 test('evidence inventory starts with only the first two items discoverable', () => {
   const evidence = normalizeEvidence([
@@ -51,4 +51,30 @@ test('offline case selection rotates away from the active case', async () => {
   assert.equal(selectFallbackCase(cases, 'case-a').id, 'case-b');
   assert.equal(selectFallbackCase(cases, 'unknown').id, 'case-a');
   assert.equal(selectFallbackCase([], 'case-a'), null);
+});
+
+
+test('AI-generated evidence receives unique safe IDs and a valid discovery order', () => {
+  const evidence = normalizeGeneratedEvidence([
+    { id: 'duplicate id!', name: 'Ledger', description: 'Original cargo ledger.' },
+    { id: 'duplicate id!', name: 'Key', description: 'A key from the office.' },
+    { id: 'third', name: 'Letter', description: 'A signed letter.' }
+  ], []);
+  assert.equal(evidence.length, 3);
+  assert.equal(new Set(evidence.map(item => item.id)).size, 3);
+  assert.ok(evidence.every(item => /^[a-zA-Z0-9_-]{1,48}$/.test(item.id)));
+  assert.deepEqual(evidence.map(item => item.discovered), [true, true, false]);
+});
+
+test('invalid AI-generated evidence falls back to the known three-item case inventory', () => {
+  const fallback = [
+    { id: 'fallback-a', name: 'Fallback A', description: 'First clue.' },
+    { id: 'fallback-b', name: 'Fallback B', description: 'Second clue.' },
+    { id: 'fallback-c', name: 'Fallback C', description: 'Third clue.' }
+  ];
+  const evidence = normalizeGeneratedEvidence([
+    { id: 'only-one', name: 'Incomplete', description: '' }
+  ], fallback);
+  assert.deepEqual(evidence.map(item => item.name), ['Fallback A', 'Fallback B', 'Fallback C']);
+  assert.deepEqual(evidence.map(item => item.discovered), [true, true, false]);
 });
