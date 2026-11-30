@@ -14,7 +14,7 @@ async function waitForDeployment() {
   for (let attempt = 0; attempt < 40; attempt += 1) {
     try {
       const { response, data } = await call('/api/health');
-      if (response.ok && data.cloudSessionsConfigured === true) return data;
+      if (response.ok && data.cloudSessionsConfigured === true && data.sessionApiVersion === 2) return data;
     } catch {}
     await pause(3000);
   }
