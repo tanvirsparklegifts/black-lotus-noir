@@ -363,7 +363,7 @@ app.get('/api/sessions/:id', requireAuthenticatedUser, async (req, res) => {
 });
 
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'black-lotus-noir-api', aiConfigured: Boolean(GEMINI_API_KEY), cloudSessionsConfigured: supabaseConfigured });
+  res.json({ status: 'ok', service: 'black-lotus-noir-api', aiConfigured: Boolean(GEMINI_API_KEY), cloudSessionsConfigured: supabaseConfigured, sessionApiVersion: 2 });
 });
 
 app.post('/api/interrogate', ...(supabaseConfigured ? [requireAuthenticatedUser] : []), async (req, res) => {
