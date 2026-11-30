@@ -321,7 +321,8 @@ app.post('/api/auth/anonymous', async (_req, res) => {
     if (!session?.access_token || !session?.user?.id) return res.status(502).json({ error: 'Anonymous sign-in is not enabled for this project.' });
     res.json({ accessToken: session.access_token, refreshToken: session.refresh_token, expiresIn: session.expires_in, userId: session.user.id });
   } catch (error) {
-    res.status(502).json({ error: 'Could not create a secure player session. Check Supabase Auth configuration.' });
+    const disabled = /anonymous sign-ins are disabled|anonymous_provider_disabled/i.test(String(error?.message || ''));
+    res.status(disabled ? 503 : 502).json({ error: disabled ? 'Enable Anonymous Sign-Ins in Supabase Authentication > Providers to start a cloud game.' : 'Could not create a secure player session. Check Supabase Auth configuration.' });
   }
 });
 
