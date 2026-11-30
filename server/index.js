@@ -349,7 +349,7 @@ app.post('/api/sessions', requireAuthenticatedUser, async (req, res) => {
 app.get('/api/sessions/:id', requireAuthenticatedUser, async (req, res) => {
   try {
     const session = await getOwnedGameSession(req.supabaseAccessToken, boundedText(req.params.id, 80), req.supabaseUser.id);
-    if (!session) return res.status(404).json({ error: 'Saved game session not found.' });
+    if (!session || (session.expires_at && Date.parse(session.expires_at) <= Date.now())) return res.status(404).json({ error: 'Saved game session not found or expired.' });
     const playerCase = publicCaseForPlayer(session.state?.caseData, session.state?.discoveredEvidenceIds);
     res.json({
       sessionId: session.id,
@@ -379,7 +379,7 @@ app.post('/api/interrogate', ...(supabaseConfigured ? [requireAuthenticatedUser]
       latestMessage = boundedText(req.body?.message, 1200);
       if (!sessionId || !latestMessage) return res.status(400).json({ error: 'A valid session and detective message are required.' });
       sessionRecord = await getOwnedGameSession(req.supabaseAccessToken, sessionId, req.supabaseUser.id);
-      if (!sessionRecord || sessionRecord.status !== 'active') return res.status(404).json({ error: 'Active game session not found.' });
+      if (!sessionRecord || sessionRecord.status !== 'active' || (sessionRecord.expires_at && Date.parse(sessionRecord.expires_at) <= Date.now())) return res.status(404).json({ error: 'Active game session not found or expired.' });
       caseData = sessionRecord.state?.caseData || {};
       state = sessionRecord.state || {};
       const evidenceId = boundedText(req.body?.evidenceId, 48);
