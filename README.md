@@ -13,7 +13,7 @@
 
 BLACK LOTUS is an independent product initiative under EliteAxis Global. NOIR focuses on investigative storytelling, evidence analysis, character dialogue, and player decisions.
 
-> **Status:** Live early-access prototype. Anonymous Supabase sessions and server-authoritative interrogation are implemented; live auth, persistence, concurrency, browser and provider verification are still release gates.
+> **Status:** Live early-access prototype. Server-authoritative Supabase session code is implemented, but the live project currently has Anonymous Sign-Ins disabled. Enable that provider before cloud gameplay can start; live auth, persistence, concurrency, browser and provider verification remain release gates.
 
 ## Included in this foundation
 
@@ -64,7 +64,7 @@ Without a Gemini key, the app supplies a deterministic demo case and a scripted 
 
 ## Known limitations before production
 
-- Active game sessions and limited dialogue history are stored in Supabase for up to seven days; local archives and preferences remain in browser storage. Anonymous identities are not verified accounts and do not yet support account recovery or cross-device transfer.
+- When Supabase Anonymous Sign-Ins are enabled, active game sessions and limited dialogue history are stored for up to seven days; local archives and preferences remain in browser storage. Anonymous identities are not verified accounts and do not support account recovery or cross-device transfer. The current project toggle is still disabled, so cloud gameplay is blocked until it is enabled.
 - Server-authoritative session logic is implemented, but the live smoke test must confirm anonymous sign-in, session create/resume, persistence, forged-evidence rejection, cross-user isolation and concurrent-turn handling before this is treated as beta-ready.
 - Add stronger abuse controls and complete privacy/data-retention review before public launch.
 - Free hosting tiers may sleep, impose quotas, or change terms; permanent zero-cost operation is not guaranteed.
