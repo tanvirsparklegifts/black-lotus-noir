@@ -30,16 +30,34 @@ const INITIAL_CHOICES = [
   "Present evidence: 'Care to explain this silver cigarette case?'"
 ];
 
+async function refreshAuthToken() {
+  const refreshToken = localStorage.getItem('bln_supabase_refresh_token');
+  if (!refreshToken) return null;
+  const response = await fetch('/api/auth/refresh', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refreshToken })
+  });
+  if (!response.ok) return null;
+  const session = await response.json();
+  localStorage.setItem('bln_supabase_access_token', session.accessToken);
+  localStorage.setItem('bln_supabase_refresh_token', session.refreshToken);
+  return session.accessToken;
+}
+
 async function apiRequest(path, body, signal) {
-  const token = localStorage.getItem('bln_supabase_access_token');
+  let token = localStorage.getItem('bln_supabase_access_token');
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const response = await fetch(path, {
+  let response = await fetch(path, {
     method: 'POST',
     headers,
     body: JSON.stringify(body),
     signal
   });
+  if (response.status === 401 && localStorage.getItem('bln_supabase_refresh_token')) {
+    token = await refreshAuthToken();
+    if (token) response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body), signal });
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
   return data;
