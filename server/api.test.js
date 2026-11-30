@@ -22,7 +22,7 @@ before(async () => {
     env: {
       ...process.env,
       PORT: String(port),
-      NODE_ENV: 'production',
+      NODE_ENV: 'test',
       CLIENT_ORIGIN: 'https://allowed.example',
       GEMINI_API_KEY: ''
     },
@@ -246,4 +246,47 @@ test('TTS endpoint enforces a dedicated per-client request limit', async () => {
   }
   assert.equal(responses.at(-1).status, 429);
   assert.match((await responses.at(-1).json()).error, /too many voice requests/i);
+});
+
+
+test('production rejects client-authoritative gameplay when Supabase is not configured', async () => {
+  const port = await freePort();
+  const url = `http://127.0.0.1:${port}`;
+  const productionServer = spawn(process.execPath, ['server/index.js'], {
+    cwd: process.cwd(),
+    env: {
+      ...process.env,
+      PORT: String(port),
+      NODE_ENV: 'production',
+      CLIENT_ORIGIN: 'https://allowed.example',
+      SUPABASE_URL: '',
+      SUPABASE_PUBLISHABLE_KEY: '',
+      NOIR_SESSION_API_SECRET: '',
+      GEMINI_API_KEY: ''
+    },
+    stdio: 'ignore'
+  });
+
+  try {
+    const deadline = Date.now() + 8000;
+    let ready = false;
+    while (Date.now() < deadline) {
+      if (productionServer.exitCode !== null) throw new Error(`Production API exited with code ${productionServer.exitCode}`);
+      try {
+        const response = await fetch(`${url}/api/health`);
+        if (response.ok) { ready = true; break; }
+      } catch {}
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    assert.equal(ready, true, 'production API becomes ready');
+    const response = await fetch(`${url}/api/interrogate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ caseData: { secretTruth: 'forged' }, history: [{ speaker: 'detective', text: 'Tell me the truth.' }] })
+    });
+    assert.equal(response.status, 503);
+    assert.match((await response.json()).error, /secure cloud sessions are required/i);
+  } finally {
+    if (productionServer.exitCode === null) productionServer.kill('SIGTERM');
+  }
 });
