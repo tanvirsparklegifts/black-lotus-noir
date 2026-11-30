@@ -96,6 +96,7 @@ Without a Gemini key, the app supplies a deterministic demo case and a scripted 
 - [Privacy notice draft](docs/PRIVACY.md) — describes current browser-local storage and server / optional AI-provider processing; not yet legally approved.
 - [Terms of use draft](docs/TERMS.md) — requires operator and jurisdiction-specific legal review before publication.
 - [Release readiness checklist](docs/RELEASE_CHECKLIST.md) — current evidence, blockers, and release gates.
+- [Manual playtest guide](docs/PLAYTEST_GUIDE.md) — the final human QA sequence for all three playable cases.
 
 These documents are working drafts, not a declaration that the product has completed privacy, legal, security, or production review. The current status remains **early access**.
 
