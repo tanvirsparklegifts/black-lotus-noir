@@ -25,11 +25,13 @@
 - [ ] Test mobile and desktop layouts in real browsers and record screenshots / defects.
 - [ ] Verify keyboard navigation, visible focus, screen-reader labels, contrast, and reduced-motion behavior.
 - [x] Document the server-authoritative session target architecture and migration/test sequence in [SESSION_SECURITY_DESIGN.md](SESSION_SECURITY_DESIGN.md).
-- [ ] Implement and verify server-authoritative sessions. Do not trust client-supplied case definitions, discovered clues, patience, suspicion, or progression as authoritative. The design document is not an implementation; this remains a release blocker.
+- [ ] Connect the Express API to Supabase Auth and the prepared storage tables; keep server credentials in Render secrets only.
+- [ ] Implement and verify server-authoritative sessions. Do not trust client-supplied case definitions, discovered clues, patience, suspicion, or progression as authoritative. The design document and database preparation are not an implementation; this remains a release blocker.
 - [ ] Add abuse monitoring and operational alerting appropriate to the expected traffic.
 - [ ] Complete dependency and security review; assess request validation, error disclosure, rate-limit bypass, and denial-of-service risks.
 - [ ] Complete privacy, age eligibility, consumer terms, and jurisdiction review; publish approved notices and a monitored contact.
 - [x] Add in-product links to the draft privacy notice and draft terms, plus a clear browser-local-save disclosure.
+- [x] Provision Supabase project and owner-scoped RLS tables for sessions and saves; harden ownership nullability and add lookup/expiry indexes. See [SUPABASE_STORAGE_READINESS.md](SUPABASE_STORAGE_READINESS.md).
 - [ ] Complete legal review and publish approved privacy / terms notices with a monitored contact.
 - [ ] Test AI provider failure, quota exhaustion, invalid output, and TTS playback when a server-side provider key is configured.
 - [ ] Confirm backups / recovery only if and when a database or cloud-save service is introduced.
