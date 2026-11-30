@@ -135,7 +135,11 @@ export default function NoirStory() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({})
           });
-          if (!authResponse.ok) return;
+          if (!authResponse.ok) {
+            const authError = await authResponse.json().catch(() => ({}));
+            setError(authError.error || 'Cloud sign-in is not available.');
+            return;
+          }
           const authData = await authResponse.json();
           token = authData.accessToken;
           if (!token) return;
