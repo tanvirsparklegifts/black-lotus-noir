@@ -8,8 +8,9 @@
 
 - Supabase project exists and reports `ACTIVE_HEALTHY`.
 - `public.game_sessions` and `public.game_saves` exist; RLS is enabled on both.
-- Both tables have owner-scoped SELECT, INSERT, UPDATE, and DELETE policies for the `authenticated` role. UPDATE policies include both `USING` and `WITH CHECK` owner predicates.
-- Security advisor returned no findings at the time of this check.
+- RLS is enabled on both tables. Direct table grants and all direct table policies for `anon` / `authenticated` have been removed; the application cannot read or mutate session JSON through the public table REST endpoints.
+- Session reads/writes now pass through three `SECURITY DEFINER` RPC functions gated by a 384-bit server secret, plus the caller's authenticated `auth.uid()`. The secret is stored in a non-exposed `private` schema and only in the Render server environment.
+- Supabase Security Advisor reports informational no-policy findings for the locked tables and warnings that authenticated users can invoke the secret-gated RPC functions. The functions reject calls without the server secret; this design still requires an independent review.
 - No rows existed in either table at the time of hardening.
 
 ## Database hardening applied
@@ -19,20 +20,17 @@
 - Added a unique `(user_id, slot_key)` index and a user/update-time index for saves.
 - SQL is recorded in [the migration file](../supabase/migrations/202611300001_harden_game_session_storage.sql).
 
-## Critical integration status
+## Integration status — implementation pushed; live verification pending
 
-**This is database preparation, not a completed game-session integration.** The deployed Express API still accepts client-supplied case data and game state. The React client still saves progress in browser local storage. The API does not yet authenticate a Supabase user, create a server-owned session, or read/write these tables.
+- Express now creates anonymous Supabase Auth identities, verifies each access token server-side, and derives ownership from `auth.uid()` rather than a client-supplied user ID.
+- Session creation, retrieval, and updates use secret-gated RPC functions. The secret is generated in Postgres, stored in the non-exposed `private` schema, and configured as a Render secret; it is not committed to Git.
+- The client sends a session ID, the latest detective message, and at most one selected evidence ID. It no longer sends the canonical case, hidden truth, patience, suspicion, or full evidence inventory in the authenticated session path.
+- Canonical case data and hidden truth remain in the server-side session JSON. Responses to the player redact hidden truth and replace undiscovered exhibits with sealed placeholders.
+- Server code derives the player from the verified bearer token, rejects evidence not yet discovered in that session, calculates progression, enforces the confession gate, and persists each turn.
+- The legacy client-authoritative path remains available only when Supabase server configuration is absent (for local demo/test mode); the live Render service is configured to use the authenticated path.
 
-The public publishable key is not sufficient for a trusted server-side integration by itself. The Render service needs a server-side Supabase credential (preferably a dedicated restricted database role or service-role key kept only in Render secrets) and the application needs verified user authentication. Never put a service-role/secret key in Vite variables, browser code, Git, or this document.
+**Important remaining verification:** anonymous sign-in must be enabled in Supabase Auth; live create/resume/turn/forged-evidence/cross-user tests must pass after deployment. Turn versioning is recorded but concurrent-write rejection and full replay protection still need tests. Cloud save currently persists game sessions; the separate `game_saves` table is not yet used by a dedicated save API.
 
-## Required implementation sequence
+Never put a service-role/secret key in Vite variables, browser code, Git, or this document. The publishable key is not a secret; `NOIR_SESSION_API_SECRET` is server-only.
 
-1. Add Supabase Auth to the client and require a verified user identity for cloud sessions.
-2. Verify access tokens on the Express server; never trust a user ID supplied in JSON.
-3. Move case definitions and all progression state to server-owned storage.
-4. Replace client-authoritative interrogation inputs with session-token + player-action requests.
-5. Validate clue discovery, evidence presentation, confession eligibility, turn sequencing, and session ownership server-side.
-6. Add tests for forged evidence, early confession, cross-user access, expired sessions, stale turns, restart persistence, and concurrent requests.
-7. Only then enable cloud saves and remove the browser-only disclosure.
-
-Until those steps pass, retain the early-access prototype classification and do not claim tamper-proof gameplay or cloud saves.
+Until live tests and manual QA pass, retain the early-access prototype classification.
