@@ -306,7 +306,7 @@ async function persistAuthoritativeTurn(req, sessionRecord, history, latestMessa
     version: (Number(prior.version) || 0) + 1
   };
   const status = response.isConfessed ? 'completed' : (patience <= 0 || suspicion >= 100 ? 'abandoned' : 'active');
-  await updateOwnedGameSession(req.supabaseAccessToken, sessionRecord.id, req.supabaseUser.id, nextState, status);
+  await updateOwnedGameSession(req.supabaseAccessToken, sessionRecord.id, req.supabaseUser.id, nextState, status, Number(prior.version) || 0);
   return {
     patience, suspicion, emotionalState: nextState.emotionalState,
     discoveredEvidenceIds, presentedEvidenceIds, discoveredClues,
