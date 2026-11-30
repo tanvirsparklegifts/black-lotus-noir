@@ -19,10 +19,10 @@
 
 ## Launch blockers — not yet verified or implemented
 
-- [ ] Execute live HTTP smoke tests for the homepage, health endpoint, anonymous auth, session create/resume, interrogation, invalid input, rate limiting, and CORS behavior from an external network.
+- [ ] Pass the automated live HTTP smoke suite in GitHub Actions: homepage/health, anonymous auth, session create/resume, hidden-truth redaction, forged-evidence rejection, progression persistence, cross-user isolation, CORS, and TTS provider state.
 - [x] Add automated coverage ensuring same-origin production requests remain functional without weakening the explicit cross-origin allowlist.
 - [ ] Run full gameplay QA for the local starter case and both fallback cases using [PLAYTEST_GUIDE.md](PLAYTEST_GUIDE.md): clue unlock, evidence presentation, confession gate, fail state, replay, and browser refresh.
-- [ ] Test mobile and desktop layouts in real browsers and record screenshots / defects.
+- [ ] Pass the automated Chromium desktop/mobile rendering and overflow checks in GitHub Actions; manually inspect screenshots and record visual defects.
 - [ ] Verify keyboard navigation, visible focus, screen-reader labels, contrast, and reduced-motion behavior.
 - [x] Document the server-authoritative session target architecture and migration/test sequence in [SESSION_SECURITY_DESIGN.md](SESSION_SECURITY_DESIGN.md).
 - [x] Connect Express to Supabase Auth and secret-gated database RPCs; keep the server credential in Render secrets only.
@@ -31,7 +31,7 @@
 - [ ] Verify anonymous sign-in, session creation/resume, persistence, forged-evidence rejection, cross-user isolation, expired sessions, stale/concurrent turns, and replay resistance against the live deployment.
 - [ ] Add abuse monitoring and operational alerting appropriate to the expected traffic.
 - [ ] Complete dependency and security review; assess request validation, error disclosure, rate-limit bypass, and denial-of-service risks.
-- [ ] Complete privacy, age eligibility, consumer terms, and jurisdiction review; publish approved notices and a monitored contact.
+- [ ] Complete privacy, age eligibility, consumer terms, and jurisdiction review; publish approved notices and a monitored contact. Bangladesh Personal Data Protection Act, 2026 review and cross-border processing assessment are required.
 - [x] Add in-product links to the draft privacy notice and draft terms, plus a clear browser-local-save disclosure.
 - [x] Provision Supabase project and owner-scoped RLS tables for sessions and saves; harden ownership nullability and add lookup/expiry indexes. See [SUPABASE_STORAGE_READINESS.md](SUPABASE_STORAGE_READINESS.md).
 - [ ] Complete legal review and publish approved privacy / terms notices with a monitored contact.
