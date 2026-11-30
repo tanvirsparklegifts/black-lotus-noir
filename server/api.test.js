@@ -51,7 +51,9 @@ test('health endpoint reports scripted mode without a provider key', async () =>
   assert.deepEqual(await response.json(), {
     status: 'ok',
     service: 'black-lotus-noir-api',
-    aiConfigured: false
+    aiConfigured: false,
+    cloudSessionsConfigured: false,
+    sessionApiVersion: 2
   });
 });
 
