@@ -13,7 +13,6 @@ const DEFAULT_CASE = {
   suspectTitle: 'Primary Suspect & Club Proprietor',
   setting: 'The Backroom at The Velvet Viper, 1942',
   background: 'Julian Vance is suspected of smuggling rare contraband through the city harbor. A silver cigarette case with mysterious chemical residues was found near Pier 14.',
-  secretTruth: 'Vance hid the smuggling manifests inside a safe behind a framed painting at Warehouse 4. He is terrified of his syndicate boss, Don Salieri.',
   initialDialogue: 'The room is thick with cigar smoke. The gentleman across from you adjusts his tailored pinstripe suit.',
   initialResponse: 'Good evening, Detective. I trust you have a good reason for dragging me away from my establishment at this hour?',
   evidence: [
