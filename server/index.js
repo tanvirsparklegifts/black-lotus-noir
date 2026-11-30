@@ -4,7 +4,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { normalizeEvidence, normalizeEvidenceIds, normalizeGeneratedEvidence, resolveClueDisclosure, canConfess, selectFallbackCase } from './game-engine.js';
-import { supabaseConfigured, createAnonymousSession, verifyAccessToken, insertGameSession, getOwnedGameSession, updateOwnedGameSession } from './supabase.js';
+import { supabaseConfigured, createAnonymousSession, verifyAccessToken, insertGameSession, getOwnedGameSession, updateOwnedGameSession, refreshAnonymousSession } from './supabase.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 8787);
@@ -319,9 +319,21 @@ app.post('/api/auth/anonymous', async (_req, res) => {
     if (!supabaseConfigured) return res.status(503).json({ error: 'Cloud sessions are not configured.' });
     const session = await createAnonymousSession();
     if (!session?.access_token || !session?.user?.id) return res.status(502).json({ error: 'Anonymous sign-in is not enabled for this project.' });
-    res.json({ accessToken: session.access_token, expiresIn: session.expires_in, userId: session.user.id });
+    res.json({ accessToken: session.access_token, refreshToken: session.refresh_token, expiresIn: session.expires_in, userId: session.user.id });
   } catch (error) {
     res.status(502).json({ error: 'Could not create a secure player session. Check Supabase Auth configuration.' });
+  }
+});
+
+app.post('/api/auth/refresh', async (req, res) => {
+  try {
+    const refreshToken = boundedText(req.body?.refreshToken, 1200);
+    if (!supabaseConfigured || !refreshToken) return res.status(400).json({ error: 'A refresh token is required.' });
+    const session = await refreshAnonymousSession(refreshToken);
+    if (!session?.access_token || !session?.refresh_token) return res.status(401).json({ error: 'The anonymous player session has expired.' });
+    res.json({ accessToken: session.access_token, refreshToken: session.refresh_token, expiresIn: session.expires_in });
+  } catch {
+    res.status(401).json({ error: 'Could not refresh the player session. Start a new game session.' });
   }
 });
 
