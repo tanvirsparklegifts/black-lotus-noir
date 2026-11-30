@@ -239,6 +239,19 @@ async function requireAuthenticatedUser(req, res, next) {
   next();
 }
 
+function publicCaseForPlayer(caseData, discoveredIds = []) {
+  const { secretTruth, ...publicFields } = caseData || {};
+  const discovered = new Set(discoveredIds);
+  return {
+    ...publicFields,
+    evidence: (Array.isArray(caseData?.evidence) ? caseData.evidence : []).map(item => (
+      discovered.has(item.id)
+        ? { ...item, discovered: true }
+        : { id: item.id, name: 'Sealed Evidence', description: 'This exhibit has not been recovered yet.', discovered: false }
+    ))
+  };
+}
+
 async function createStoredGameSession(req, caseData) {
   const evidence = normalizeEvidence(caseData.evidence);
   const initialState = {
@@ -263,7 +276,8 @@ async function createStoredGameSession(req, caseData) {
     expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
   });
   if (!row?.id) throw new Error('Supabase did not return a new game session.');
-  return { sessionId: row.id, case: initialState.caseData, state: initialState };
+  const playerCase = publicCaseForPlayer(initialState.caseData, initialState.discoveredEvidenceIds);
+  return { sessionId: row.id, case: playerCase, state: { ...initialState, caseData: playerCase } };
 }
 
 async function persistAuthoritativeTurn(req, sessionRecord, history, latestMessage, presentedEvidenceIds, newlyUnlocked, response) {
@@ -324,7 +338,13 @@ app.get('/api/sessions/:id', requireAuthenticatedUser, async (req, res) => {
   try {
     const session = await getOwnedGameSession(req.supabaseAccessToken, boundedText(req.params.id, 80), req.supabaseUser.id);
     if (!session) return res.status(404).json({ error: 'Saved game session not found.' });
-    res.json({ sessionId: session.id, case: session.state?.caseData, state: session.state, status: session.status });
+    const playerCase = publicCaseForPlayer(session.state?.caseData, session.state?.discoveredEvidenceIds);
+    res.json({
+      sessionId: session.id,
+      case: playerCase,
+      state: { ...session.state, caseData: playerCase },
+      status: session.status
+    });
   } catch {
     res.status(502).json({ error: 'Could not load the saved game session.' });
   }
