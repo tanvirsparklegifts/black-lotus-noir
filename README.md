@@ -22,7 +22,7 @@ BLACK LOTUS is an independent product initiative under EliteAxis Global. NOIR fo
 - Optional Gemini API credentials kept on the server, never in browser source; device-native speech is the no-key audio fallback.
 - Two rotating, hand-authored demo cases when no Gemini key is configured; the core loop does not require a paid AI key.
 - Bounded AI response fields and request rate limiting.
-- Normalized evidence inventories, unique safe exhibit IDs, and filtered client evidence references.
+- Normalized evidence inventories, unique safe IDs for AI-generated exhibits, and filtered client evidence references.
 - Automated baseline tests and GitHub Actions build workflow.
 - Proprietary source notice, trademark usage policy, and security guidance.
 
@@ -38,7 +38,7 @@ This repository is dedicated to BLACK LOTUS / NOIR. It is separate from AETHERON
 | API service | Node.js, Express |
 | Narrative adapter | Server-side Gemini API integration |
 | Audio | Gemini TTS proxy when configured; browser-native speech fallback without a key |
-| Game state | Versioned browser-local saves; API validates evidence unlocks and confession gates |
+| Game state | Versioned browser-local saves; API validates evidence references and confession thresholds, but sessions are not server-authoritative |
 | Quality | Node test runner and GitHub Actions CI |
 
 ## Local development
@@ -60,7 +60,7 @@ Without a Gemini key, the app supplies a deterministic demo case and a scripted 
 - Commit placeholders only; never commit real credentials.
 - Validate model output before using it in game state.
 - Treat model-generated text as untrusted input.
-- Configure `CLIENT_ORIGIN` as an exact production frontend origin allowlist; production requests are denied when the origin is not configured.
+- Configure `CLIENT_ORIGIN` as an exact origin allowlist only when the frontend is hosted on a separate origin; same-origin requests are supported without a CORS allowlist.
 
 ## Known limitations before production
 
@@ -84,6 +84,7 @@ Without a Gemini key, the app supplies a deterministic demo case and a scripted 
 - [x] Validate AI clue disclosures against the case evidence inventory.
 - [x] Gate confession on the minimum evidence threshold.
 - [x] Normalize evidence IDs and reject unknown/duplicate client evidence references.
+- [x] Normalize AI-generated case evidence to exactly three safe, unique exhibit IDs; fall back to a known-good evidence set when the model returns an invalid inventory.
 - [x] Add a second offline noir case and rotate between demo cases without a paid AI provider.
 - [ ] Add authenticated cloud saves and account isolation.
 - [x] Normalize Gemini PCM speech output to WAV for browser playback.
