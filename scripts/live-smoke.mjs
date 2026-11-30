@@ -32,7 +32,7 @@ async function createPlayer() {
     headers: { 'Content-Type': 'application/json' },
     body: '{}'
   });
-  assert(response.ok && data.accessToken, 'Supabase anonymous authentication');
+  assert(response.ok && data.accessToken, 'Supabase anonymous authentication (HTTP ' + response.status + '): ' + (data.error || data.msg || 'no access token returned'));
   return data.accessToken;
 }
 
@@ -40,6 +40,23 @@ const health = await waitForDeployment();
 assert(health.status === 'ok', 'API health endpoint');
 const home = await fetch(baseUrl);
 assert(home.ok && (home.headers.get('content-type') || '').includes('text/html'), 'Homepage returns HTML');
+
+if (health.aiConfigured) {
+  const tts = await call('/api/tts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: 'BLACK LOTUS voice test.', gender: 'female', role: 'suspect', language: 'en-US' })
+  });
+  assert(tts.response.ok && typeof tts.data.audioBase64 === 'string' && tts.data.audioBase64.length > 100, 'Gemini TTS returns playable audio payload');
+} else {
+  const tts = await call('/api/tts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: 'BLACK LOTUS voice test.', gender: 'female', role: 'suspect', language: 'en-US' })
+  });
+  assert(tts.response.status === 503, 'TTS correctly reports missing Gemini API key (provider test skipped)');
+  console.log('SKIP: live Gemini text/TTS provider verification; GEMINI_API_KEY is not configured.');
+}
 
 const token = await createPlayer();
 const authHeaders = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
@@ -70,20 +87,5 @@ assert(crossUser.response.status === 404, 'Block cross-user session access');
 
 const blockedOrigin = await call('/api/health', { headers: { Origin: 'https://untrusted.invalid' } });
 assert(blockedOrigin.response.status === 403, 'Reject untrusted browser origin');
-
-if (health.aiConfigured) {
-  const tts = await call('/api/tts', {
-    method: 'POST', headers: authHeaders,
-    body: JSON.stringify({ text: 'BLACK LOTUS voice test.', gender: 'female', role: 'suspect', language: 'en-US' })
-  });
-  assert(tts.response.ok && typeof tts.data.audioBase64 === 'string' && tts.data.audioBase64.length > 100, 'Gemini TTS returns playable audio payload');
-} else {
-  const tts = await call('/api/tts', {
-    method: 'POST', headers: authHeaders,
-    body: JSON.stringify({ text: 'BLACK LOTUS voice test.', gender: 'female', role: 'suspect', language: 'en-US' })
-  });
-  assert(tts.response.status === 503, 'TTS correctly reports missing Gemini API key (provider test skipped)');
-  console.log('SKIP: live Gemini text/TTS provider verification; GEMINI_API_KEY is not configured.');
-}
 
 console.log('BLACK LOTUS live smoke test completed.');
