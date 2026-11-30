@@ -69,7 +69,7 @@ export async function getOwnedGameSession(token, sessionId, ownerId) {
   });
 }
 
-export async function updateOwnedGameSession(token, sessionId, ownerId, state, status = 'active') {
+export async function updateOwnedGameSession(token, sessionId, ownerId, state, status = 'active', expectedVersion = 0) {
   return request('/rest/v1/rpc/noir_update_session', {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
@@ -77,7 +77,8 @@ export async function updateOwnedGameSession(token, sessionId, ownerId, state, s
       p_api_secret: SESSION_API_SECRET,
       p_session_id: sessionId,
       p_state: state,
-      p_status: status
+      p_status: status,
+      p_expected_version: expectedVersion
     })
   });
 }
