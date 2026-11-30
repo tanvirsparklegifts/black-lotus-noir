@@ -45,14 +45,22 @@ after(() => {
   if (child && child.exitCode === null) child.kill('SIGTERM');
 });
 
-test('email auth endpoint rejects malformed email addresses safely', async () => {
-  const response = await fetch(`${baseUrl}/api/auth/email`, {
+test('email auth validates addresses and rate-limits magic-link requests', async () => {
+  let response;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    response = await fetch(`${baseUrl}/api/auth/email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'not-an-email' })
+    });
+    assert.equal(response.status, 400);
+  }
+  response = await fetch(`${baseUrl}/api/auth/email`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: 'not-an-email' })
   });
-  assert.equal(response.status, 400);
-  assert.deepEqual(await response.json(), { error: 'Enter a valid email address.' });
+  assert.equal(response.status, 429);
 });
 
 test('health endpoint reports scripted mode without a provider key', async () => {
