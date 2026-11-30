@@ -29,3 +29,18 @@ jobs:
         run: node scripts/live-smoke.mjs
         env:
           BASE_URL: https://black-lotus-noir.onrender.com
+      - name: Install Playwright browser
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Desktop and mobile browser smoke
+        run: node scripts/browser-smoke.mjs
+        env:
+          BASE_URL: https://black-lotus-noir.onrender.com
+      - name: Upload browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: noir-browser-smoke
+          path: noir-*.png
+          if-no-files-found: ignore
