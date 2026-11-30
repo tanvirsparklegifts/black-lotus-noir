@@ -62,3 +62,15 @@ export function selectFallbackCase(cases, excludedCaseId) {
   if (!Array.isArray(cases) || cases.length === 0) return null;
   return cases.find(item => item?.id !== excludedCaseId) || cases[0];
 }
+
+
+export function normalizeGeneratedEvidence(evidence, fallbackEvidence) {
+  const validShape = Array.isArray(evidence)
+    && evidence.length === 3
+    && evidence.every(item =>
+      typeof item?.name === 'string' && item.name.trim()
+      && typeof item?.description === 'string' && item.description.trim()
+    );
+  const source = validShape ? evidence : fallbackEvidence;
+  return normalizeEvidence(source).slice(0, 3);
+}
