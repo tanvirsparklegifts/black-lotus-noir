@@ -4,7 +4,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { normalizeEvidence, normalizeEvidenceIds, normalizeGeneratedEvidence, resolveClueDisclosure, canConfess, selectFallbackCase } from './game-engine.js';
-import { supabaseConfigured, createAnonymousSession, verifyAccessToken, insertGameSession, getOwnedGameSession, updateOwnedGameSession, refreshAnonymousSession } from './supabase.js';
+import { supabaseConfigured, extractBearerToken, createAnonymousSession, verifyAccessToken, insertGameSession, getOwnedGameSession, updateOwnedGameSession, refreshAnonymousSession } from './supabase.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 8787);
@@ -230,13 +230,22 @@ function normalizeInterrogation(value) {
 
 async function requireAuthenticatedUser(req, res, next) {
   if (!supabaseConfigured) return res.status(503).json({ error: 'Cloud sessions are not configured.' });
-  const token = req.get('authorization')?.replace(/^Bearer\\s+/i, '');
+  const token = extractBearerToken(req.get('authorization'));
   if (!token) return res.status(401).json({ error: 'Sign-in required for a secure game session.' });
   const user = await verifyAccessToken(token);
   if (!user?.id) return res.status(401).json({ error: 'Your game session expired. Refresh and try again.' });
   req.supabaseAccessToken = token;
   req.supabaseUser = user;
   next();
+}
+
+function requireSecureGameMode(req, res, next) {
+  // Never fall back to client-authoritative game state in production.
+  if (process.env.NODE_ENV === 'production' && !supabaseConfigured) {
+    return res.status(503).json({ error: 'Secure cloud sessions are required but are not configured.' });
+  }
+  if (supabaseConfigured) return requireAuthenticatedUser(req, res, next);
+  return next();
 }
 
 function publicCaseForPlayer(caseData, discoveredIds = []) {
@@ -367,7 +376,7 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', service: 'black-lotus-noir-api', aiConfigured: Boolean(GEMINI_API_KEY), cloudSessionsConfigured: supabaseConfigured, sessionApiVersion: 2 });
 });
 
-app.post('/api/interrogate', ...(supabaseConfigured ? [requireAuthenticatedUser] : []), async (req, res) => {
+app.post('/api/interrogate', requireSecureGameMode, async (req, res) => {
   try {
     let caseData = req.body?.caseData || {};
     let state = req.body?.state || {};
@@ -481,7 +490,7 @@ Stay in character with concise, sharp noir dialogue. IMPORTANT OUTPUT SEPARATION
   }
 });
 
-app.post('/api/cases/generate', ...(supabaseConfigured ? [requireAuthenticatedUser] : []), async (req, res) => {
+app.post('/api/cases/generate', requireSecureGameMode, async (req, res) => {
   if (!GEMINI_API_KEY) {
     const fallbackCases = [demoCase, alternateDemoCase];
     const excludedCaseId = boundedText(req.body?.excludeCaseId, 80);
@@ -539,7 +548,7 @@ app.post('/api/cases/generate', ...(supabaseConfigured ? [requireAuthenticatedUs
   }
 });
 
-app.post('/api/tts', ...(supabaseConfigured ? [requireAuthenticatedUser] : []), async (req, res) => {
+app.post('/api/tts', requireSecureGameMode, async (req, res) => {
   try {
     const text = boundedText(req.body?.text, 900);
     const gender = req.body?.gender === 'female' ? 'female' : 'male';
