@@ -25,3 +25,7 @@ jobs:
         run: npm test
       - name: Build frontend
         run: npm run build
+      - name: Live deployment smoke test
+        run: node scripts/live-smoke.mjs
+        env:
+          BASE_URL: https://black-lotus-noir.onrender.com
