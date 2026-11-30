@@ -1,11 +1,11 @@
 # Server-Authoritative Session Design
 
-**Status:** Design specification only — implementation and verification are still required.  
+**Status:** Initial authenticated session implementation committed; live security and gameplay verification still required.  
 **Release gate:** Required before a paid or production launch.
 
 ## Why this is required
 
-The current interrogation API accepts case definitions, evidence inventories, discovered/presented evidence IDs, patience, suspicion, and conversation history from the browser. The API filters evidence IDs against the submitted inventory, but that does not establish that the inventory or progression is genuine. A modified client can submit a fabricated case or claim that every clue has been discovered. The current API must therefore be treated as a prototype API, not a trusted game authority.
+The previous API accepted client-supplied case definitions and progression. The authenticated session path now loads canonical state from Supabase, verifies the Supabase access token, derives the owner from `auth.uid()`, and accepts only a session ID, latest player message, and optional discovered evidence ID. Keep the legacy body path disabled in production by requiring the Render Supabase configuration.
 
 ## Target request model
 
@@ -46,4 +46,6 @@ The current interrogation API accepts case definitions, evidence inventories, di
 
 ## Current implementation boundary
 
-The current repository has request-size limits, global and per-feature rate limits, security headers, origin checks, evidence ID normalization, and confession-threshold unit tests. Those controls are useful but do **not** make the current client-supplied game state authoritative. Do not describe the game as tamper-proof or production-secure until the target request model is implemented, tested, and reviewed.
+Implemented: Supabase anonymous authentication, server-side token verification, owner-scoped secret-gated RPC operations, direct table access revoked for client roles, server-owned session state, sealed unrecovered evidence in client responses, server-calculated patience/suspicion, server-side evidence validation, and server-side confession gating.
+
+Still required: verify anonymous sign-in configuration, live integration and negative tests, concurrency/version conflict handling, turn replay protection, account upgrade/recovery, cloud-save API, independent security review, and full manual gameplay/browser QA. Do not describe the game as tamper-proof or production-secure until these checks pass.
