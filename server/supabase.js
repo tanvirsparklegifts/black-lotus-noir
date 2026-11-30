@@ -26,6 +26,14 @@ async function request(path, options = {}) {
   return data;
 }
 
+export async function sendEmailOtp(email, redirectTo) {
+  const redirect = encodeURIComponent(redirectTo);
+  return request(`/auth/v1/otp?redirect_to=${redirect}`, {
+    method: 'POST',
+    body: JSON.stringify({ email, create_user: true })
+  });
+}
+
 export async function createAnonymousSession() {
   return request('/auth/v1/signup', {
     method: 'POST',
