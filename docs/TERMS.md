@@ -23,7 +23,7 @@ The operator may restrict access to protect the service, investigate abuse, or c
 
 The current service is an early-access prototype. Features may change, be interrupted, or be removed. Hosting on a free tier may involve cold starts, quotas, suspension, or provider changes. No uptime commitment or service-level agreement is offered.
 
-When enabled, the early-access game creates an anonymous Supabase Auth identity and stores active case progression and limited dialogue history in a cloud session for up to seven days. The current project has Anonymous Sign-Ins disabled, so cloud gameplay is not available until the operator enables that provider. The browser also stores a local archive and interface preferences. Anonymous sessions are not verified identity accounts and do not provide account recovery or cross-device transfer. Clearing browser storage may remove local archive data. The operator may expire sessions earlier for security or operational reasons.
+When enabled, the early-access game creates an anonymous Supabase Auth identity and stores active case progression and limited dialogue history in a cloud session with a seven-day expiry timestamp. Expiry blocks further API access but does not itself confirm physical deletion of the database record; a tested deletion/cleanup process is still a pre-launch requirement. The current project has Anonymous Sign-Ins disabled, so cloud gameplay is not available until the operator enables that provider. The browser also stores a local archive and interface preferences. Anonymous sessions are not verified identity accounts and do not provide account recovery or cross-device transfer. Clearing browser storage may remove local archive data. The operator may expire sessions earlier for security or operational reasons.
 
 ## 4. Intellectual property
 
@@ -41,4 +41,4 @@ Any final limitation-of-liability language, consumer rights, governing law, and 
 
 ## 7. Changes and contact
 
-The operator may revise the service and these terms. Before launch, publish an effective date, responsible legal entity, support contact, governing-law provision, and a process for handling user complaints and legal requests.
+The operator may revise the service and these terms. Before launch, publish an effective date, responsible legal entity, registered address, support/privacy contact, governing-law provision, dispute process, and a process for handling user complaints, data-subject requests, and legal requests. These draft terms do not waive mandatory consumer or data-protection rights.
