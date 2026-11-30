@@ -48,6 +48,13 @@ export async function refreshAnonymousSession(refreshToken) {
   });
 }
 
+export async function signOutUser(token) {
+  return request('/auth/v1/logout?scope=local', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token }
+  });
+}
+
 export async function verifyAccessToken(token) {
   if (!token) return null;
   try {
