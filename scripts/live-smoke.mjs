@@ -1,0 +1,89 @@
+const baseUrl = (process.env.BASE_URL || 'https://black-lotus-noir.onrender.com').replace(/\/$/, '');
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function call(path, options = {}) {
+  const response = await fetch(baseUrl + path, {
+    ...options,
+    headers: { ...(options.headers || {}) }
+  });
+  const data = await response.json().catch(() => ({}));
+  return { response, data };
+}
+
+async function waitForDeployment() {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    try {
+      const { response, data } = await call('/api/health');
+      if (response.ok && data.cloudSessionsConfigured === true) return data;
+    } catch {}
+    await pause(3000);
+  }
+  throw new Error('Live deployment did not become ready with cloud sessions enabled.');
+}
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+  console.log('PASS:', message);
+}
+
+async function createPlayer() {
+  const { response, data } = await call('/api/auth/anonymous', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}'
+  });
+  assert(response.ok && data.accessToken, 'Supabase anonymous authentication');
+  return data.accessToken;
+}
+
+const health = await waitForDeployment();
+assert(health.status === 'ok', 'API health endpoint');
+const home = await fetch(baseUrl);
+assert(home.ok && (home.headers.get('content-type') || '').includes('text/html'), 'Homepage returns HTML');
+
+const token = await createPlayer();
+const authHeaders = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
+const created = await call('/api/sessions', { method: 'POST', headers: authHeaders, body: '{}' });
+assert(created.response.status === 201 && created.data.sessionId, 'Create server-owned game session');
+assert(!('secretTruth' in created.data.case), 'Hidden case truth is not returned to the browser');
+assert(created.data.case.evidence?.some(item => item.name === 'Sealed Evidence'), 'Undiscovered clues are redacted');
+
+const sessionPath = '/api/sessions/' + encodeURIComponent(created.data.sessionId);
+const restored = await call(sessionPath, { headers: { Authorization: 'Bearer ' + token } });
+assert(restored.response.ok && restored.data.sessionId === created.data.sessionId, 'Restore owned session from Supabase');
+
+const forged = await call('/api/interrogate', {
+  method: 'POST', headers: authHeaders,
+  body: JSON.stringify({ sessionId: created.data.sessionId, message: 'I found the secret clue.', evidenceId: 'forged-evidence-id', language: 'en-US' })
+});
+assert(forged.response.status === 400, 'Reject forged / undiscovered evidence ID');
+
+const turn = await call('/api/interrogate', {
+  method: 'POST', headers: authHeaders,
+  body: JSON.stringify({ sessionId: created.data.sessionId, message: 'Where were you at midnight?', language: 'en-US' })
+});
+assert(turn.response.ok && turn.data.authoritativeState?.version === 2, 'Interrogation advances and persists server-owned state');
+
+const otherToken = await createPlayer();
+const crossUser = await call(sessionPath, { headers: { Authorization: 'Bearer ' + otherToken } });
+assert(crossUser.response.status === 404, 'Block cross-user session access');
+
+const blockedOrigin = await call('/api/health', { headers: { Origin: 'https://untrusted.invalid' } });
+assert(blockedOrigin.response.status === 403, 'Reject untrusted browser origin');
+
+if (health.aiConfigured) {
+  const tts = await call('/api/tts', {
+    method: 'POST', headers: authHeaders,
+    body: JSON.stringify({ text: 'BLACK LOTUS voice test.', gender: 'female', role: 'suspect', language: 'en-US' })
+  });
+  assert(tts.response.ok && typeof tts.data.audioBase64 === 'string' && tts.data.audioBase64.length > 100, 'Gemini TTS returns playable audio payload');
+} else {
+  const tts = await call('/api/tts', {
+    method: 'POST', headers: authHeaders,
+    body: JSON.stringify({ text: 'BLACK LOTUS voice test.', gender: 'female', role: 'suspect', language: 'en-US' })
+  });
+  assert(tts.response.status === 503, 'TTS correctly reports missing Gemini API key (provider test skipped)');
+  console.log('SKIP: live Gemini text/TTS provider verification; GEMINI_API_KEY is not configured.');
+}
+
+console.log('BLACK LOTUS live smoke test completed.');
