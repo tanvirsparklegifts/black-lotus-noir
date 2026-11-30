@@ -1,7 +1,7 @@
 # BLACK LOTUS / NOIR — Terms of Use (Draft)
 
 **Status:** Pre-launch draft — legal review and operator approval required.  
-**Last updated:** 29 November 2026.
+**Last updated:** 30 November 2026.
 
 These draft terms describe the intended use of the current early-access game. They are not a final legal agreement and should not be published as binding terms until the operator has confirmed the responsible legal entity, governing law, dispute process, and required consumer disclosures.
 
@@ -23,7 +23,7 @@ The operator may restrict access to protect the service, investigate abuse, or c
 
 The current service is an early-access prototype. Features may change, be interrupted, or be removed. Hosting on a free tier may involve cold starts, quotas, suspension, or provider changes. No uptime commitment or service-level agreement is offered.
 
-Game progress is currently stored locally in the browser. Users are responsible for their own device and browser storage; clearing site data may erase progress. Cloud saves and account recovery are not currently available.
+The early-access game creates an anonymous Supabase Auth identity and stores active case progression and limited dialogue history in a cloud session for up to seven days. The browser also stores a local archive and interface preferences. Anonymous sessions are not verified identity accounts and do not provide account recovery or cross-device transfer. Clearing browser storage may remove local archive data. The operator may expire sessions earlier for security or operational reasons.
 
 ## 4. Intellectual property
 
@@ -31,7 +31,7 @@ The BLACK LOTUS / NOIR name, branding, original product materials, and repositor
 
 ## 5. AI-generated content
 
-Where enabled, AI services may generate dialogue, cases, and audio. Outputs may be inaccurate, inconsistent, or unsuitable. The operator does not guarantee that generated content is unique or error-free. AI-generated content is part of a fictional entertainment experience and should not be treated as factual reporting.
+Where enabled, AI services may process submitted detective dialogue and generate suspect dialogue, cases, and audio. Browser speech recognition may process microphone audio through the browser's selected recognition provider; raw microphone audio is not intentionally stored by BLACK LOTUS / NOIR. Outputs may be inaccurate, inconsistent, or unsuitable. The operator does not guarantee that generated content is unique or error-free. AI-generated content is part of a fictional entertainment experience and should not be treated as factual reporting.
 
 ## 6. Disclaimers and liability
 
