@@ -105,7 +105,7 @@ export default function NoirStory() {
   const [isListening, setIsListening] = useState(false);
   const [isLiveMode, setIsLiveMode] = useState(false);
   const [error, setError] = useState('');
-  const [authRequired, setAuthRequired] = useState(false);
+  const [authRequired, setAuthRequired] = useState(true);
   const [authEmail, setAuthEmail] = useState('');
   const [authNotice, setAuthNotice] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
@@ -144,24 +144,11 @@ export default function NoirStory() {
     let cancelled = false;
     const initializeCloudSession = async () => {
       try {
-        let token = localStorage.getItem('bln_supabase_access_token');
+        const token = localStorage.getItem('bln_supabase_access_token');
         if (!token) {
-          const authResponse = await fetch('/api/auth/anonymous', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({})
-          });
-          if (!authResponse.ok) {
-            const authError = await authResponse.json().catch(() => ({}));
-            if (authResponse.status === 503) setAuthRequired(true);
-            else setError(authError.error || 'Cloud sign-in is not available.');
-            return;
-          }
-          const authData = await authResponse.json();
-          token = authData.accessToken;
-          if (!token) return;
-          localStorage.setItem('bln_supabase_access_token', token);
-          if (authData.refreshToken) localStorage.setItem('bln_supabase_refresh_token', authData.refreshToken);
+          // This product uses verified email magic-link accounts, not anonymous identities.
+          setAuthRequired(true);
+          return;
         }
         const savedSessionId = localStorage.getItem('bln_game_session_id');
         const result = savedSessionId
