@@ -13,7 +13,7 @@
 
 BLACK LOTUS is an independent product initiative under EliteAxis Global. NOIR focuses on investigative storytelling, evidence analysis, character dialogue, and player decisions.
 
-> **Status:** Live early-access prototype. Core deployment and CI are active; account-based cloud saves, full server-authoritative sessions, and production security review are not complete.
+> **Status:** Live early-access prototype. Anonymous Supabase sessions and server-authoritative interrogation are implemented; live auth, persistence, concurrency, browser and provider verification are still release gates.
 
 ## Included in this foundation
 
@@ -38,7 +38,7 @@ This repository is dedicated to BLACK LOTUS / NOIR. It is separate from AETHERON
 | API service | Node.js, Express |
 | Narrative adapter | Server-side Gemini API integration |
 | Audio | Gemini TTS proxy when configured; browser-native speech fallback without a key |
-| Game state | Versioned browser-local saves; API validates evidence references and confession thresholds, but sessions are not server-authoritative |
+| Game state | Supabase-backed authenticated anonymous sessions; server owns case truth, evidence progression and confession gating; local archive remains browser-side |
 | Quality | Node test runner and GitHub Actions CI |
 
 ## Local development
@@ -64,8 +64,8 @@ Without a Gemini key, the app supplies a deterministic demo case and a scripted 
 
 ## Known limitations before production
 
-- Game progress and conversation history now persist in this browser using versioned local storage; this is not cloud backup and does not sync across devices.
-- Supabase storage tables and owner-scoped RLS are prepared, but the Express API is not yet connected to them. Supabase anonymous player sessions and server-authoritative interrogation are implemented in the current code path; live authentication, persistence, abuse, and concurrency tests remain outstanding. The current API still receives client-supplied case state and must not be treated as tamper-proof.
+- Active game sessions and limited dialogue history are stored in Supabase for up to seven days; local archives and preferences remain in browser storage. Anonymous identities are not verified accounts and do not yet support account recovery or cross-device transfer.
+- Server-authoritative session logic is implemented, but the live smoke test must confirm anonymous sign-in, session create/resume, persistence, forged-evidence rejection, cross-user isolation and concurrent-turn handling before this is treated as beta-ready.
 - Add stronger abuse controls and complete privacy/data-retention review before public launch.
 - Free hosting tiers may sleep, impose quotas, or change terms; permanent zero-cost operation is not guaranteed.
 
@@ -90,7 +90,8 @@ Without a Gemini key, the app supplies a deterministic demo case and a scripted 
 - [ ] Add durable account upgrade / recovery and dedicated cloud-save slots.
 - [x] Normalize Gemini PCM speech output to WAV for browser playback.
 - [ ] Complete real-browser audio testing for Gemini TTS and device-native speech fallback.
-- [ ] Add authentication, privacy controls, and production deployment review.
+- [x] Add CI smoke tests for live API authentication, session ownership, evidence validation and desktop/mobile rendering.
+- [ ] Complete account recovery, user deletion/export controls, privacy controls, legal review and production deployment review.
 
 ## Privacy, terms, and release status
 
@@ -99,7 +100,6 @@ Without a Gemini key, the app supplies a deterministic demo case and a scripted 
 - [Release readiness checklist](docs/RELEASE_CHECKLIST.md) — current evidence, blockers, and release gates.
 - [Server-authoritative session design](docs/SESSION_SECURITY_DESIGN.md) — implementation boundary and remaining verification.
 - [Supabase storage readiness](docs/SUPABASE_STORAGE_READINESS.md) — Auth, secret-gated RPC, RLS and database integration status.
-- [Supabase storage readiness](docs/SUPABASE_STORAGE_READINESS.md) — verified database setup, RLS status, applied hardening, and the remaining API integration blocker.
 - [Manual playtest guide](docs/PLAYTEST_GUIDE.md) — the final human QA sequence for all three playable cases.
 
 These documents are working drafts, not a declaration that the product has completed privacy, legal, security, or production review. The current status remains **early access**.
