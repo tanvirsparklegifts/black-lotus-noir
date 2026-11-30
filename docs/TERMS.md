@@ -23,7 +23,7 @@ The operator may restrict access to protect the service, investigate abuse, or c
 
 The current service is an early-access prototype. Features may change, be interrupted, or be removed. Hosting on a free tier may involve cold starts, quotas, suspension, or provider changes. No uptime commitment or service-level agreement is offered.
 
-The early-access game creates an anonymous Supabase Auth identity and stores active case progression and limited dialogue history in a cloud session for up to seven days. The browser also stores a local archive and interface preferences. Anonymous sessions are not verified identity accounts and do not provide account recovery or cross-device transfer. Clearing browser storage may remove local archive data. The operator may expire sessions earlier for security or operational reasons.
+When enabled, the early-access game creates an anonymous Supabase Auth identity and stores active case progression and limited dialogue history in a cloud session for up to seven days. The current project has Anonymous Sign-Ins disabled, so cloud gameplay is not available until the operator enables that provider. The browser also stores a local archive and interface preferences. Anonymous sessions are not verified identity accounts and do not provide account recovery or cross-device transfer. Clearing browser storage may remove local archive data. The operator may expire sessions earlier for security or operational reasons.
 
 ## 4. Intellectual property
 
