@@ -114,6 +114,14 @@ test('scripted interrogation responds with bounded structured output', async () 
   assert.ok(data.response.suggestedChoices.length <= 3);
 });
 
+test('forwarded client IP headers are accepted behind the Render proxy', async () => {
+  const response = await fetch(`${baseUrl}/api/health`, {
+    headers: { 'X-Forwarded-For': '203.0.113.10' }
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).status, 'ok');
+});
+
 test('same-origin browser requests work even when their origin is not separately allowlisted', async () => {
   const response = await fetch(`${baseUrl}/api/health`, {
     headers: { Origin: baseUrl }
