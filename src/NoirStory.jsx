@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { loadGame, saveGame, loadArchive, upsertArchive } from './persistence.js';
 import { VOICE_LANGUAGES } from './languages.js';
+import { resolveSpeechLocale } from '../server/language.js';
 import {
   Volume2, VolumeX, Sparkles, BookOpen, FileText, Send, RefreshCw, LogOut,
   CheckCircle2, User, Search, Flame, X, ChevronRight, ShieldAlert, Mic, MicOff, Archive, Clock, RotateCcw, Copy, Download, Languages, MessageSquare, Lightbulb
@@ -49,18 +50,30 @@ async function apiRequest(path, body, signal) {
   let token = localStorage.getItem('bln_supabase_access_token');
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
-  let response = await fetch(path, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body),
-    signal
-  });
+  let response = await fetch(path, { method: 'POST', headers, body: JSON.stringify(body), signal });
   if (response.status === 401 && localStorage.getItem('bln_supabase_refresh_token')) {
     token = await refreshAuthToken();
     if (token) response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body), signal });
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+  return data;
+}
+
+async function apiAudioRequest(blob) {
+  const send = token => fetch('/api/transcribe', {
+    method: 'POST',
+    headers: { 'Content-Type': blob.type || 'audio/webm', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: blob
+  });
+  let token = localStorage.getItem('bln_supabase_access_token');
+  let response = await send(token);
+  if (response.status === 401 && localStorage.getItem('bln_supabase_refresh_token')) {
+    token = await refreshAuthToken();
+    if (token) response = await send(token);
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || `Voice transcription failed (${response.status})`);
   return data;
 }
 
@@ -101,7 +114,7 @@ export default function NoirStory() {
   const [isGeneratingCase, setIsGeneratingCase] = useState(false);
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [detectiveGender, setDetectiveGender] = useState(savedGame?.detectiveGender || 'male');
-  const [voiceLanguage, setVoiceLanguage] = useState(savedGame?.voiceLanguage && savedGame.voiceLanguage !== 'auto' ? savedGame.voiceLanguage : 'bn-BD');
+  const [voiceLanguage, setVoiceLanguage] = useState(savedGame?.voiceLanguage && !['auto', 'bn-BD'].includes(savedGame.voiceLanguage) ? savedGame.voiceLanguage : 'auto');
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [isLiveMode, setIsLiveMode] = useState(false);
@@ -116,6 +129,10 @@ export default function NoirStory() {
   const messagesEndRef = useRef(null);
   const requestRef = useRef(null);
   const recognitionRef = useRef(null);
+  const mediaRecorderRef = useRef(null);
+  const mediaStreamRef = useRef(null);
+  const recordingChunksRef = useRef([]);
+  const recordingTimeoutRef = useRef(null);
   const liveModeRef = useRef(false);
   const handleDetectiveTurnRef = useRef(null);
   const startLiveListeningRef = useRef(null);
@@ -202,9 +219,71 @@ export default function NoirStory() {
   }, []);
 
   const stopVoiceInput = () => {
+    if (recordingTimeoutRef.current) window.clearTimeout(recordingTimeoutRef.current);
+    recordingTimeoutRef.current = null;
+    if (mediaRecorderRef.current?.state === 'recording') {
+      mediaRecorderRef.current.stop();
+      return;
+    }
     recognitionRef.current?.stop();
     recognitionRef.current = null;
     setIsListening(false);
+  };
+
+  const startAutomaticVoiceInput = async (handsFree = false) => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setError('Automatic bilingual microphone input is not supported in this browser. Use Chrome or enter your message as text.');
+      if (handsFree) { liveModeRef.current = false; setIsLiveMode(false); }
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+      mediaStreamRef.current = stream;
+      const preferredMime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'].find(type => MediaRecorder.isTypeSupported?.(type));
+      const recorder = new MediaRecorder(stream, preferredMime ? { mimeType: preferredMime } : undefined);
+      mediaRecorderRef.current = recorder;
+      recordingChunksRef.current = [];
+      recorder.ondataavailable = event => { if (event.data?.size) recordingChunksRef.current.push(event.data); };
+      recorder.onerror = () => {
+        setError('Microphone recording failed. Check microphone permission and try again.');
+        if (handsFree) { liveModeRef.current = false; setIsLiveMode(false); }
+      };
+      recorder.onstop = async () => {
+        const blob = new Blob(recordingChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        recordingChunksRef.current = [];
+        mediaRecorderRef.current = null;
+        mediaStreamRef.current?.getTracks().forEach(track => track.stop());
+        mediaStreamRef.current = null;
+        setIsListening(false);
+        if (blob.size < 1000) {
+          if (liveModeRef.current && handsFree) window.setTimeout(() => startLiveListeningRef.current?.(), 500);
+          else setError('No clear speech was captured. Try recording again.');
+          return;
+        }
+        try {
+          const result = await apiAudioRequest(blob);
+          const transcript = String(result.transcript || '').trim();
+          if (!transcript) throw new Error('No speech could be transcribed. Please try again.');
+          if (liveModeRef.current && handsFree) handleDetectiveTurnRef.current?.(transcript);
+          else setCustomInput(previous => previous ? `${previous} ${transcript}` : transcript);
+        } catch (err) {
+          setError(err.message || 'Voice transcription failed.');
+          if (liveModeRef.current && handsFree) window.setTimeout(() => startLiveListeningRef.current?.(), 700);
+        }
+      };
+      recorder.start();
+      setIsListening(true);
+      // Bound each audio request to keep the free-tier Gemini payload small.
+      recordingTimeoutRef.current = window.setTimeout(() => {
+        if (recorder.state === 'recording') recorder.stop();
+      }, 10000);
+    } catch (err) {
+      mediaStreamRef.current?.getTracks().forEach(track => track.stop());
+      mediaStreamRef.current = null;
+      setIsListening(false);
+      setError(err.name === 'NotAllowedError' ? 'Microphone permission was blocked. Allow microphone access for this site.' : 'Could not access the microphone. Check browser permissions and try again.');
+      if (handsFree) { liveModeRef.current = false; setIsLiveMode(false); }
+    }
   };
 
   const startVoiceInput = (handsFree = false) => {
@@ -214,8 +293,12 @@ export default function NoirStory() {
       if (handsFree) { liveModeRef.current = false; setIsLiveMode(false); }
       return;
     }
-    if (isListening || recognitionRef.current) {
+    if (isListening || recognitionRef.current || mediaRecorderRef.current) {
       stopVoiceInput();
+      return;
+    }
+    if (voiceLanguage === 'auto') {
+      void startAutomaticVoiceInput(handsFree);
       return;
     }
     try {
@@ -302,7 +385,8 @@ export default function NoirStory() {
     setIsSpeaking(true);
     try {
       // Prefer cinematic Gemini TTS when a server-side key is configured.
-      const data = await apiRequest('/api/tts', { text, gender, role, language: voiceLanguage, languageName: VOICE_LANGUAGES.find(([name, code]) => code === voiceLanguage)?.[0] || 'Auto-detect' }, AbortSignal.timeout(22000));
+      const speechLocale = resolveSpeechLocale(text, voiceLanguage);
+      const data = await apiRequest('/api/tts', { text, gender, role, language: voiceLanguage, languageName: VOICE_LANGUAGES.find(([name, code]) => code === speechLocale)?.[0] || 'Auto-detect' }, AbortSignal.timeout(22000));
       if (typeof data.audioBase64 !== 'string' || data.audioBase64.length < 100) {
         throw new Error('Gemini TTS returned an empty or invalid audio payload.');
       }
@@ -333,12 +417,12 @@ export default function NoirStory() {
           const utterance = new SpeechSynthesisUtterance(text);
           utterance.rate = 0.92;
           utterance.pitch = gender === 'female' ? 1.12 : 0.88;
-          if (voiceLanguage !== 'auto') utterance.lang = voiceLanguage;
+          utterance.lang = speechLocale;
           const voices = window.speechSynthesis.getVoices();
           const genderPattern = gender === 'female' ? /female|woman|zira|samantha|victoria|karen|susan|aria|jenny/i : /male|man|david|mark|daniel|guy|alex/i;
-          const localeVoices = voiceLanguage === 'auto' ? voices : voices.filter(voice => voice.lang.toLowerCase() === voiceLanguage.toLowerCase() || voice.lang.toLowerCase().startsWith(voiceLanguage.split('-')[0].toLowerCase()));
-          if (voiceLanguage !== 'auto' && localeVoices.length === 0) {
-            throw new Error(`No device speech voice is installed for ${voiceLanguage}. Gemini voice generation is unavailable; use text input or choose another language.`);
+          const localeVoices = voices.filter(voice => voice.lang.toLowerCase() === speechLocale.toLowerCase() || voice.lang.toLowerCase().startsWith(speechLocale.split('-')[0].toLowerCase()));
+          if (localeVoices.length === 0) {
+            throw new Error(`No device speech voice is installed for ${speechLocale}. Gemini voice generation is unavailable; use text input or enable a matching device voice.`);
           }
           const preferredVoice = localeVoices.find(voice => genderPattern.test(voice.name)) || localeVoices.find(voice => /natural|enhanced|premium/i.test(voice.name)) || localeVoices[0] || voices.find(voice => genderPattern.test(voice.name));
           if (preferredVoice) utterance.voice = preferredVoice;
@@ -516,7 +600,7 @@ export default function NoirStory() {
   const resumeArchivedCase = (item) => {
     setCurrentCase(item.currentCase);
     setDetectiveGender(item.detectiveGender || 'male');
-    setVoiceLanguage(item.voiceLanguage && item.voiceLanguage !== 'auto' ? item.voiceLanguage : 'bn-BD');
+    setVoiceLanguage(item.voiceLanguage && !['auto', 'bn-BD'].includes(item.voiceLanguage) ? item.voiceLanguage : 'auto');
     setGameState(item.gameState || 'playing');
     setPatience(item.patience ?? 85);
     setSuspicion(item.suspicion ?? 15);
