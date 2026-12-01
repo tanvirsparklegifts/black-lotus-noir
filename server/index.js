@@ -494,10 +494,11 @@ app.post('/api/interrogate', requireSecureGameMode, async (req, res) => {
       return res.json(payload);
     }
 
-    const responseLanguage = boundedText(req.body?.language, 24) || 'auto';
+    const responseLanguage = boundedText(req.body?.language, 48) || 'auto';
+    const responseLanguageName = boundedText(req.body?.languageName, 80) || responseLanguage;
     const languageInstruction = responseLanguage === 'auto'
-      ? 'Reply in the same language as the detective latest message. If it is Bengali, reply in natural Bengali (Bangladesh). Do not default to English.'
-      : `Reply ONLY in the selected language/locale ${responseLanguage}. Do not switch to English unless that is the selected locale.`;
+      ? 'Reply in the same language as the detective latest message. If it is Bengali, reply in natural Bangla as used in Bangladesh. Never default to English when the message is clearly in another language.'
+      : `Reply ONLY in ${responseLanguageName} (locale ${responseLanguage}). Do not translate the detective message and do not switch to English.`;
     const systemPrompt = `LANGUAGE REQUIREMENT: ${languageInstruction}\nYou are roleplaying as ${boundedText(caseData.suspectName, 80) || 'the suspect'} (${boundedText(caseData.suspectTitle, 100)}) in a 1940s film-noir interrogation game.
 Case: ${boundedText(caseData.title, 120)}
 Setting: ${boundedText(caseData.setting, 180)}
