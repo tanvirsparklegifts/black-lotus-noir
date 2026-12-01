@@ -670,6 +670,7 @@ app.post('/api/tts', requireSecureGameMode, async (req, res) => {
   const gender = req.body?.gender === 'female' ? 'female' : 'male';
   const role = req.body?.role === 'detective' ? 'detective' : 'suspect';
   const language = typeof req.body?.language === 'string' ? req.body.language : 'auto';
+  const languageName = boundedText(req.body?.languageName, 80) || language;
   if (!transcript) return res.status(400).json({ error: 'Text is required.' });
   if (!GEMINI_API_KEY) return res.status(503).json({ error: 'Voice is unavailable until GEMINI_API_KEY is configured.' });
 
@@ -682,7 +683,7 @@ app.post('/api/tts', requireSecureGameMode, async (req, res) => {
   const roleDirection = role === 'detective'
     ? 'measured, authoritative detective delivery'
     : 'guarded, restrained suspect delivery';
-  const localeDirection = language === 'auto' ? 'automatically detect the transcript language' : `use the transcript language, selected locale hint ${language}`;
+  const localeDirection = language === 'auto' ? 'automatically detect the transcript language' : `use the transcript language, selected language ${languageName} (${language})`;
   const style = `Speak in an ${genderDirection}, with ${roleDirection}. Use a restrained, smooth 1940s film-noir performance, natural conversational pacing, clear articulation, and controlled emotion. Please ${localeDirection}; do not translate or paraphrase the transcript.`;
 
   try {
