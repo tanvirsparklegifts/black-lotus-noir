@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { loadGame, saveGame, loadArchive, upsertArchive } from './persistence.js';
+import { VOICE_LANGUAGES } from './languages.js';
 import {
   Volume2, VolumeX, Sparkles, BookOpen, FileText, Send, RefreshCw, LogOut,
   CheckCircle2, User, Search, Flame, X, ChevronRight, ShieldAlert, Mic, MicOff, Archive, Clock, RotateCcw, Copy, Download, Languages, MessageSquare, Lightbulb
@@ -22,7 +23,7 @@ const DEFAULT_CASE = {
   ]
 };
 
-const VOICE_LANGUAGES = [["Auto-detect","auto"],["Acehnese (Arabic script)","ace-Arab-ID"],["Afrikaans","af-ZA"],["Akan","ak-GH"],["Amharic","am-ET"],["Armenian","hy-AM"],["Assamese","as-IN"],["Awadhi","awa-IN"],["Balinese","ban-ID"],["Bangla (Bangladesh)","bn-BD"],["Banjar (Arabic script)","bjn-Arab-ID"],["Banjar (Latin script)","bjn-Latn-ID"],["Bashkir","ba-RU"],["Basque","eu-ES"],["Belarusian","be-BY"],["Bemba","bem-ZM"],["Bhojpuri","bho-IN"],["Bosnian","bs-BA"],["Buginese","bug-ID"],["Bulgarian","bg-BG"],["Burmese","my-MM"],["Cantonese","yue-HK"],["Catalan","ca-ES"],["Cebuano","ceb-PH"],["Central Kurdish","ckb-IQ"],["Chhattisgarhi","hne-IN"],["Chinese (Simplified)","zh-Hans-CN"],["Chinese (Traditional)","zh-Hant-TW"],["Crimean Tatar","crh-UA"],["Croatian","hr-HR"],["Czech","cs-CZ"],["Danish","da-DK"],["Dutch","nl-NL"],["Dyula","dyu-CI"],["Dzongkha","dz-BT"],["Egyptian Arabic","arz-EG"],["English (United States)","en-US"],["Estonian","et-EE"],["Filipino","fil-PH"],["Finnish","fi-FI"],["French","fr-FR"],["Galician","gl-ES"],["Ganda","lg-UG"],["Georgian","ka-GE"],["German","de-DE"],["Greek","el-GR"],["Guarani","gn-PY"],["Gujarati","gu-IN"],["Haitian Creole","ht-HT"],["Halh Mongolian","mn-MN"],["Hausa","ha-NG"],["Hebrew","he-IL"],["Hindi","hi-IN"],["Hungarian","hu-HU"],["Icelandic","is-IS"],["Igbo","ig-NG"],["Iloko","ilo-PH"],["Indonesian","id-ID"],["Iranian Persian","fa-IR"],["Italian","it-IT"],["Japanese","ja-JP"],["Javanese","jv-ID"],["Kabyle","kab-DZ"],["Kamba","kam-KE"],["Kannada","kn-IN"],["Kashmiri (Arabic script)","ks-Arab-IN"],["Kashmiri (Devanagari script)","ks-Deva-IN"],["Kazakh","kk-KZ"],["Khmer","km-KH"],["Kikuyu","ki-KE"],["Kinyarwanda","rw-RW"],["Kongo","kg-CD"],["Korean","ko-KR"],["Kyrgyz","ky-KG"],["Lao","lo-LA"],["Latgalian","ltg-LV"],["Lingala","ln-CD"],["Lithuanian","lt-LT"],["Luxembourgish","lb-LU"],["Macedonian","mk-MK"],["Magahi","mag-IN"],["Maithili","mai-IN"],["Malayalam","ml-IN"],["Maltese","mt-MT"],["Manipuri","mni-IN"],["Marathi","mr-IN"],["Minangkabau (Arabic script)","min-Arab-ID"],["Minangkabau (Latin script)","min-Latn-ID"],["Mizo","lus-IN"],["Nepali","ne-NP"],["Nigerian Fulfulde","fuv-NG"],["North Azerbaijani","az-AZ"],["Northern Sotho","nso-ZA"],["Northern Uzbek","uz-UZ"],["Norwegian Bokmål","nb-NO"],["Norwegian Nynorsk","nn-NO"],["Nyanja","ny-MW"],["Occitan","oc-FR"],["Odia","or-IN"],["Pangasinan","pag-PH"],["Persian (Afghanistan)","fa-AF"],["Polish","pl-PL"],["Portuguese","pt-BR"],["Punjabi","pa-IN"],["Romanian","ro-RO"],["Russian","ru-RU"],["Santali","sat-IN"],["Serbian","sr-RS"],["Sindhi","sd-IN"],["Sinhala","si-LK"],["Slovak","sk-SK"],["Slovenian","sl-SI"],["Somali","so-SO"],["South Azerbaijani","azb-IR"],["Southern Pashto","pbt-AF"],["Southern Sotho","st-LS"],["Spanish","es-ES"],["Standard Arabic","ar-001"],["Standard Arabic (Latin script)","arb-Latn"],["Standard Latvian","lvs-LV"],["Standard Malay","ms-MY"],["Swahili","sw-KE"],["Swati","ss-SZ"],["Swedish","sv-SE"],["Tajik","tg-TJ"],["Tamil","ta-IN"],["Telugu","te-IN"],["Thai","th-TH"],["Tigrinya","ti-ER"],["Tosk Albanian","als-AL"],["Turkish","tr-TR"],["Uyghur","ug-CN"],["Vietnamese","vi-VN"]];
+
 
 const INITIAL_CHOICES = [
   "Start gently: 'Nice suit, Vance. Tailored locally?'",
@@ -301,7 +302,7 @@ export default function NoirStory() {
     setIsSpeaking(true);
     try {
       // Prefer cinematic Gemini TTS when a server-side key is configured.
-      const data = await apiRequest('/api/tts', { text, gender, role, language: voiceLanguage }, AbortSignal.timeout(8500));
+      const data = await apiRequest('/api/tts', { text, gender, role, language: voiceLanguage, languageName: VOICE_LANGUAGES.find(([name, code]) => code === voiceLanguage)?.[0] || 'Auto-detect' }, AbortSignal.timeout(8500));
       const binary = atob(data.audioBase64);
       const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
       const blob = new Blob([bytes], { type: data.mimeType === 'audio/wav' ? 'audio/wav' : (data.mimeType || 'audio/wav') });
