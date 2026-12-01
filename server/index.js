@@ -682,20 +682,29 @@ app.post('/api/tts', requireSecureGameMode, async (req, res) => {
         response_format: { type: 'audio' },
         generation_config: { speech_config: [{ voice: voiceName }] }
       }),
-      signal: AbortSignal.timeout(7000)
+      signal: AbortSignal.timeout(20000)
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
       const providerMessage = result?.error?.message || result?.message || 'Gemini TTS request failed.';
-      throw new Error(`Gemini TTS error (${response.status}): ${String(providerMessage).slice(0, 180)}`);
+      const providerError = new Error(`Gemini TTS rejected the request (${response.status}): ${String(providerMessage).slice(0, 220)}`);
+      providerError.status = response.status;
+      throw providerError;
+    }
     }
     const audioData = extractAudioData(result);
     if (!audioData) throw new Error('Gemini TTS returned no audio payload.');
     res.json({ audioBase64: audioToWavBase64(audioData), mimeType: 'audio/wav', provider: 'gemini-3.8-flash-tts' });
   } catch (error) {
-    const timedOut = error?.name === 'TimeoutError' || /timed out/i.test(String(error?.message || ''));
-    res.status(timedOut ? 504 : 502).json({
-      error: timedOut ? 'Voice generation timed out. Please retry.' : 'Voice generation is temporarily unavailable. Please retry or use the device speech fallback.'
+    const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError' || /timed out/i.test(String(error?.message || ''));
+    const status = timedOut ? 504 : (Number.isInteger(error?.status) ? 502 : 502);
+    // Log diagnostic metadata only; never log dialogue text, credentials, or audio payloads.
+    console.error('[tts] generation failed:', String(error?.message || 'Unknown TTS error').slice(0, 300));
+    res.status(status).json({
+      error: timedOut
+        ? 'Gemini TTS timed out after 20 seconds. Retry once; if it repeats, inspect the server TTS log.'
+        : String(error?.message || 'Gemini TTS failed.').slice(0, 260),
+      code: timedOut ? 'TTS_TIMEOUT' : 'TTS_PROVIDER_ERROR'
     });
   }
 });
