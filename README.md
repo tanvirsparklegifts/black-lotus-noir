@@ -51,7 +51,7 @@ Requirements: Node.js 20 or newer.
 4. Start both services: `npm run dev`
 5. Open the Vite local URL shown in the terminal.
 
-Without a Gemini key, the app supplies a deterministic demo case and a scripted interrogation fallback, so the core loop remains playable. Gemini-generated dialogue and cinematic Gemini voice require a valid server-side key. The voice toggle can still use the browser/device's built-in speech engine without a key; voice availability and quality depend on the device.
+Without a Gemini key, the app supplies deterministic demo cases and scripted interrogation fallback in English and Bangla. Other selected languages require the server-side Gemini key for AI dialogue; Gemini 3.8 Flash TTS supports 132 languages. The browser/device speech fallback is limited by installed voices and browser support.
 
 ## Security baseline
 
@@ -92,7 +92,8 @@ Without a Gemini key, the app supplies a deterministic demo case and a scripted 
 - [x] Add the 132-language Gemini 3.8 Flash TTS language selector and use the Gemini Interactions API request format.
 - [ ] Complete real-browser audio testing for Gemini TTS and device-native speech fallback across representative languages and voice genders.
 - [ ] Expand the scripted offline dialogue fallback beyond English and Bangla.
-- [x] Add CI smoke tests for live API authentication, session ownership, evidence validation and desktop/mobile rendering.
+- [x] Add CI tests for API health, email-endpoint validation, evidence rules, production build, and desktop/mobile rendering.
+- [ ] Add a dedicated authenticated QA token workflow for live session ownership, persistence, and TTS smoke tests.
 - [ ] Complete account recovery, user deletion/export controls, automated expiry deletion, privacy controls, legal review and production deployment review.
 
 ## Privacy, terms, and release status
