@@ -101,7 +101,7 @@ export default function NoirStory() {
   const [isGeneratingCase, setIsGeneratingCase] = useState(false);
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [detectiveGender, setDetectiveGender] = useState(savedGame?.detectiveGender || 'male');
-  const [voiceLanguage, setVoiceLanguage] = useState(savedGame?.voiceLanguage || 'auto');
+  const [voiceLanguage, setVoiceLanguage] = useState(savedGame?.voiceLanguage && savedGame.voiceLanguage !== 'auto' ? savedGame.voiceLanguage : 'bn-BD');
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [isLiveMode, setIsLiveMode] = useState(false);
@@ -220,7 +220,7 @@ export default function NoirStory() {
     }
     try {
       const recognition = new SpeechRecognition();
-      recognition.lang = voiceLanguage === 'auto' ? (navigator.language || 'en-US') : voiceLanguage;
+      recognition.lang = voiceLanguage === 'auto' ? 'bn-BD' : voiceLanguage;
       recognition.continuous = false;
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
@@ -442,6 +442,8 @@ export default function NoirStory() {
       const result = await apiRequest('/api/interrogate', requestBody, controller.signal);
 
       const response = result.response;
+      // Start speech generation immediately after the model response arrives, before UI state updates.
+      const speechPromise = speakText(response.dialogue, currentCase.suspectGender || 'male', 'suspect');
       if (evidence) setPresentedEvidenceIds(prev => prev.includes(evidence.id) ? prev : [...prev, evidence.id]);
       if (result.newlyUnlockedEvidence?.id) {
         const unlocked = result.newlyUnlockedEvidence;
@@ -488,7 +490,7 @@ export default function NoirStory() {
         liveModeRef.current = false;
         setIsLiveMode(false);
       }
-      speakText(response.dialogue, currentCase.suspectGender || 'male', 'suspect');
+      void speechPromise;
     } catch (err) {
       if (err.name !== 'AbortError') {
         setError(err.message);
@@ -514,7 +516,7 @@ export default function NoirStory() {
   const resumeArchivedCase = (item) => {
     setCurrentCase(item.currentCase);
     setDetectiveGender(item.detectiveGender || 'male');
-    setVoiceLanguage(item.voiceLanguage || 'auto');
+    setVoiceLanguage(item.voiceLanguage && item.voiceLanguage !== 'auto' ? item.voiceLanguage : 'bn-BD');
     setGameState(item.gameState || 'playing');
     setPatience(item.patience ?? 85);
     setSuspicion(item.suspicion ?? 15);
