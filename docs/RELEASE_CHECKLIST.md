@@ -20,7 +20,8 @@
 ## Launch blockers — not yet verified or implemented
 
 - [x] Live HTTP smoke confirmed homepage and health endpoints respond successfully.
-- [ ] Pass the remaining live HTTP smoke suite: anonymous auth, session create/resume, hidden-truth redaction, forged-evidence rejection, progression persistence, cross-user isolation, CORS, and TTS provider state. Current blocker: Supabase returns `422 anonymous_provider_disabled`.
+- [x] User-confirmed browser flow: email login, sign-out, re-login, and same-account case-state restoration (1 Dec 2026).
+- [ ] Pass authenticated live API tests for session create/resume, hidden-truth redaction, forged-evidence rejection, progression persistence, cross-user isolation, expiry, concurrency and TTS. Current CI smoke intentionally skips these because no dedicated QA access token is configured.
 - [x] Add automated coverage ensuring same-origin production requests remain functional without weakening the explicit cross-origin allowlist.
 - [ ] Run full gameplay QA for the local starter case and both fallback cases using [PLAYTEST_GUIDE.md](PLAYTEST_GUIDE.md): clue unlock, evidence presentation, confession gate, fail state, replay, and browser refresh.
 - [x] Pass automated Chromium desktop/mobile rendering and horizontal-overflow checks in GitHub Actions; both 1440px desktop and 390px mobile passed.
@@ -37,8 +38,11 @@
 - [x] Add in-product links to the draft privacy notice and draft terms, plus a clear browser-local-save disclosure.
 - [x] Provision Supabase project and owner-scoped RLS tables for sessions and saves; harden ownership nullability and add lookup/expiry indexes. See [SUPABASE_STORAGE_READINESS.md](SUPABASE_STORAGE_READINESS.md).
 - [ ] Complete legal review and publish approved privacy / terms notices with a monitored contact.
-- [ ] Test AI provider failure, quota exhaustion, invalid output, and TTS playback when a server-side provider key is configured.
-- [ ] Confirm backups / recovery only if and when a database or cloud-save service is introduced.
+- [x] Add Gemini 3.8 Flash TTS Interactions API integration and 132-language selector.
+- [ ] Test AI provider failure, quota exhaustion, invalid output, and real TTS playback in authenticated browser sessions across representative languages and male/female voice settings.
+- [ ] Extend scripted offline dialogue fallback beyond English and Bangla.
+- [ ] Implement scheduled physical deletion of expired session rows; seven-day expiry currently blocks access but does not delete database records.
+- [ ] Implement account export/deletion and cloud-save slot API; `game_saves` exists but currently has no rows or application endpoint.
 - [ ] Confirm launch budget, provider limits, and free-tier cold-start behavior.
 
 ## Release gates
