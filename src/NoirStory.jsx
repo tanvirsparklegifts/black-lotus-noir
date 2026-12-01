@@ -302,10 +302,16 @@ export default function NoirStory() {
     setIsSpeaking(true);
     try {
       // Prefer cinematic Gemini TTS when a server-side key is configured.
-      const data = await apiRequest('/api/tts', { text, gender, role, language: voiceLanguage, languageName: VOICE_LANGUAGES.find(([name, code]) => code === voiceLanguage)?.[0] || 'Auto-detect' }, AbortSignal.timeout(8500));
+      const data = await apiRequest('/api/tts', { text, gender, role, language: voiceLanguage, languageName: VOICE_LANGUAGES.find(([name, code]) => code === voiceLanguage)?.[0] || 'Auto-detect' }, AbortSignal.timeout(22000));
+      if (typeof data.audioBase64 !== 'string' || data.audioBase64.length < 100) {
+        throw new Error('Gemini TTS returned an empty or invalid audio payload.');
+      }
       const binary = atob(data.audioBase64);
       const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
-      const blob = new Blob([bytes], { type: data.mimeType === 'audio/wav' ? 'audio/wav' : (data.mimeType || 'audio/wav') });
+      if (bytes.length < 44 || String.fromCharCode(...bytes.slice(0, 4)) !== 'RIFF' || String.fromCharCode(...bytes.slice(8, 12)) !== 'WAVE') {
+        throw new Error('Gemini TTS response is not a valid WAV audio file.');
+      }
+      const blob = new Blob([bytes], { type: 'audio/wav' });
       const url = URL.createObjectURL(blob);
       audioUrlRef.current = url;
       audioRef.current = new Audio(url);
@@ -314,7 +320,8 @@ export default function NoirStory() {
         if (liveModeRef.current) startLiveListeningRef.current?.();
       };
       audioRef.current.onerror = () => {
-        stopAudio();
+        setIsSpeaking(false);
+        setError('Audio file was generated, but this browser could not decode or play it. Refresh the page and try again.');
         if (liveModeRef.current) startLiveListeningRef.current?.();
       };
       await audioRef.current.play();
@@ -350,7 +357,8 @@ export default function NoirStory() {
         }
       }
       setIsSpeaking(false);
-      setError('Voice playback unavailable. This browser has no built-in speech voice; Gemini voice needs a server-side API key.');
+      const reason = String(err?.message || 'Unknown playback error').slice(0, 220);
+      setError(`Voice playback failed: ${reason}. Check the server TTS log if Gemini generation failed.`);
       if (liveModeRef.current) startLiveListeningRef.current?.();
     }
   };
