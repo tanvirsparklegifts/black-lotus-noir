@@ -295,13 +295,13 @@ export default function NoirStory() {
     setIsSpeaking(false);
   };
 
-  const speakText = async (text, gender = 'male', role = 'suspect') => {
-    if (!audioEnabled || !text) return;
+  const speakText = async (text, gender = 'male', role = 'suspect', force = false) => {
+    if ((!audioEnabled && !force) || !text) return;
     stopAudio();
     setIsSpeaking(true);
     try {
       // Prefer cinematic Gemini TTS when a server-side key is configured.
-      const data = await apiRequest('/api/tts', { text, gender, role, language: voiceLanguage });
+      const data = await apiRequest('/api/tts', { text, gender, role, language: voiceLanguage }, AbortSignal.timeout(8500));
       const binary = atob(data.audioBase64);
       const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
       const blob = new Blob([bytes], { type: data.mimeType === 'audio/wav' ? 'audio/wav' : (data.mimeType || 'audio/wav') });
@@ -698,7 +698,7 @@ export default function NoirStory() {
           {history.map((entry, index) => (
             <div key={index} className={`message-row ${entry.speaker === 'detective' ? 'right' : entry.speaker === 'narrator' ? 'narrator' : ''}`}>
               <article className={`message ${entry.speaker}`}>
-                {entry.speaker !== 'narrator' && <div className="speaker">{entry.speaker === 'detective' ? <><span>YOU · DETECTIVE</span><button className="message-voice" type="button" title="Play detective voice" aria-label="Play detective voice" onClick={() => speakText(entry.text, detectiveGender, 'detective')}><Volume2 size={13} /></button></> : currentCase.suspectName}</div>}
+                {entry.speaker !== 'narrator' && <div className="speaker">{entry.speaker === 'detective' ? <><span>YOU · DETECTIVE</span><button className="message-voice" type="button" title="Play detective voice" aria-label="Play detective voice" onClick={() => speakText(entry.text, detectiveGender, 'detective', true)}><Volume2 size={13} /></button></> : <><span>{currentCase.suspectName}</span><button className="message-voice" type="button" title="Play suspect voice" aria-label={`Play ${currentCase.suspectName} voice`} onClick={() => speakText(entry.text, currentCase.suspectGender || 'male', 'suspect', true)}><Volume2 size={13} /></button></>}</div>}
                 {entry.action && <div className="action"><Flame size={13} /> {entry.action}</div>}
                 <p>{entry.text}</p>
                 {entry.clue && <div className="clue"><Sparkles size={14} /> <span><b>CLUE DISCOVERED</b><br />{entry.clue}</span></div>}
