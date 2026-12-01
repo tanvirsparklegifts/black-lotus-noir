@@ -64,6 +64,10 @@ app.use('/api/tts', rateLimit({
   windowMs: 60_000, limit: 8, standardHeaders: 'draft-7', legacyHeaders: false,
   message: { error: 'Too many voice requests. Please wait before trying again.' }
 }));
+app.use('/api/transcribe', rateLimit({
+  windowMs: 60_000, limit: 8, standardHeaders: 'draft-7', legacyHeaders: false,
+  message: { error: 'Too many transcription requests. Please wait before trying again.' }
+}));
 
 const starterCase = {
   id: 'case-001',
@@ -746,7 +750,7 @@ app.post('/api/transcribe', express.raw({ type: 'audio/*', limit: '8mb' }), requ
   if (!GEMINI_API_KEY) return res.status(503).json({ error: 'Automatic voice transcription is unavailable until GEMINI_API_KEY is configured.' });
   if (!Buffer.isBuffer(req.body) || req.body.length < 1000) return res.status(400).json({ error: 'No usable microphone audio was received.' });
   const mimeType = String(req.get('content-type') || '').split(';')[0].trim().toLowerCase();
-  const supportedTypes = new Set(['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/wav', 'audio/mpeg', 'audio/aac', 'audio/flac']);
+  const supportedTypes = new Set(['audio/webm', 'audio/ogg', 'audio/wav', 'audio/mpeg', 'audio/aac', 'audio/flac', 'audio/aiff', 'audio/m4a', 'audio/opus']);
   if (!supportedTypes.has(mimeType)) return res.status(415).json({ error: `Unsupported microphone audio format: ${mimeType || 'unknown'}.` });
   try {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(TEXT_MODEL)}:generateContent`, {
