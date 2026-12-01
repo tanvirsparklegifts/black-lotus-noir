@@ -1,46 +1,42 @@
-# NOIR Architecture (planned)
+# BLACK LOTUS / NOIR — Current Architecture
 
-## Scope
+**Status:** Live early-access prototype. This document distinguishes deployed implementation from remaining release gates.
 
-NOIR is the interactive investigative experience within BLACK LOTUS. This is a
-target architecture, not evidence that each component is already implemented.
+## Runtime components
 
-## Request flow
+- **Web client:** React + Vite, responsive browser application.
+- **API:** Node.js + Express on Render.
+- **Authentication:** Supabase passwordless email magic link; the legacy anonymous endpoint is not the current UI flow.
+- **Database:** Supabase PostgreSQL. `game_sessions` is used for authoritative sessions; `game_saves` exists but is not yet connected to a dedicated save-slot API.
+- **Narrative AI:** Server-side Gemini text model with retry/failover and scripted fallback.
+- **Speech:** Gemini 3.8 Flash TTS through the Interactions API; the model supports 132 TTS languages. Browser speech synthesis is a device-dependent fallback.
+- **Quality:** Node test runner, GitHub Actions CI, live public smoke checks, and Playwright desktop/mobile rendering checks.
 
-1. The browser sends a player action to the application API.
-2. The API authenticates and validates the action and current case state.
-3. The case engine resolves deterministic rules: clue availability, flags,
-   Patience, Suspicion, and progression.
-4. The narrative adapter may request AI dialogue using server-side credentials.
-5. A response validator checks schema, length, allowed actions, and transitions.
-6. The browser stores a versioned local snapshot and returns to it after refresh. This is device-local persistence, not cloud persistence.
-7. If the AI provider is unavailable, a scripted path keeps the case playable.
+## Trust and gameplay flow
 
-## Trust boundaries
+1. The player authenticates by email magic link.
+2. The client sends a Supabase bearer token and a session action.
+3. Express verifies the token and obtains the authenticated owner ID.
+4. Supabase RPCs load and persist the server-owned session.
+5. The server validates discovered evidence, resolves clue unlocks, calculates game progression, and enforces the confession gate.
+6. Gemini generates suspect dialogue in the selected language when configured; deterministic rules remain authoritative.
+7. The response sent to the client redacts hidden truth and unrevealed evidence.
+8. TTS receives the verbatim dialogue text, selected character voice settings, and style metadata; Gemini detects the transcript language automatically.
 
-- Browser input is untrusted.
-- Model output is untrusted and must never execute code or directly mutate state.
-- Provider credentials belong only in server-side secret storage.
-- Persistence access must be scoped to the authenticated player and case.
-- Logs must not contain secrets or unnecessary personal data.
+## Language and voice scope
 
-## Game-state invariants
+Gemini 3.8 Flash TTS supports 132 languages. NOIR exposes all 132 in the language selector plus Auto-detect. The selected locale is also sent as a language hint for the text model. Speech recognition and device-native speech availability depend on the browser and installed voices. The scripted offline dialogue fallback currently has Bengali and English coverage; it is not yet a full 132-language offline fallback.
 
-- A clue is not discovered merely because it exists in the case dataset.
-- Clues become available only after their unlock conditions are satisfied.
-- The API normalizes exhibit records, ignores client-supplied initial-discovery flags, and filters discovered/presented IDs to unique identifiers in the active case inventory.
-- This is input hygiene, not session authority: a client can still forge valid evidence IDs in requests. A server-owned session and signed/opaque state are required before public competitive play.
-- Replaying a request must not duplicate irreversible state changes.
-- Case history currently survives refresh in browser local storage; authenticated cloud persistence is not yet implemented.
-- AI may suggest narrative content, but deterministic rules decide validity.
+## Security controls implemented
 
-## Initial implementation sequence
+- Provider keys and session API secret remain server-side.
+- Supabase access tokens are verified before authenticated session operations.
+- Session ownership is derived from the verified user identity.
+- Secret-gated SECURITY DEFINER RPCs mediate session reads/writes.
+- RLS is enabled; no direct client table policies are present.
+- Request size, global/per-route rate limits, security headers, and exact-origin CORS checks are applied.
+- Hidden truth and unrevealed evidence are redacted from player responses.
 
-1. Inspect the existing source tree and identify framework/runtime.
-2. Trace AI calls and remove client-side secrets.
-3. Define typed schemas for actions, clues, characters, and state.
-4. Implement server-side AI adapter plus deterministic fallback.
-5. Implement clue unlock rules and server-authoritative state.
-6. Add persistence and migration strategy.
-7. Add unit/integration tests and CI checks.
-8. Verify privacy, deployment, and operational limits before release.
+## Remaining release gates
+
+Live authenticated ownership/forged-evidence/cross-user/concurrency/replay tests; scheduled physical deletion of expired sessions; cloud-save slot API; account export/deletion and recovery; operational alerting; complete manual case playtests; accessibility/security review; approved privacy/terms and Bangladesh legal review; real multilingual TTS playback and voice-gender QA.
