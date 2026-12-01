@@ -1,6 +1,6 @@
 # BLACK LOTUS / NOIR — Project Handover
 
-**Updated:** 1 December 2026  
+**Updated:** 1 December 2026 (latest verified deployment)  
 **Repository:** https://github.com/tanvirsparklegifts/black-lotus-noir  
 **Live service:** https://black-lotus-noir.onrender.com  
 **Render service:** `srv-dc63qop5efls73adrr9g`  
@@ -22,18 +22,19 @@ Do not ask the user to repeat login/logout/re-login unless a new regression requ
 - Passwordless email magic-link UI; legacy anonymous endpoint remains but is not the current UI flow.
 - Gemini text model configured on Render; CI health output reported `aiConfigured: true`.
 - Gemini retry/failover and scripted offline dialogue.
-- Gemini 3.8 Flash TTS moved to the official `/v1beta/interactions` request format; unary WAV output is preserved.
+- Gemini 3.8 Flash TTS uses the official `/v1beta/interactions` request format; unary WAV output is preserved. TTS request parsing and WAV normalization have dedicated unit tests.
 - Language selector contains 132 Gemini 3.8 Flash TTS languages plus Auto-detect.
 - Selected language names are sent to the text and voice prompts.
 - Browser-native fallback no longer chooses an unrelated-language voice when the selected locale has no installed device voice.
 - If Gemini is unavailable, offline scripted dialogue is supported in English and Bangla only; explicitly selected other locales receive a clear 503 instead of silent English output.
-- Tests added for the 132-language catalogue and non-English offline fallback guard.
+- Tests added for the 132-language catalogue, non-English offline fallback guard, Interactions audio extraction, WAV passthrough, and PCM-to-WAV wrapping.
 - README, deployment, privacy, terms, security, storage, playtest and release documents refreshed.
 
 ## Verified evidence
 
-- Previous CI run #207 passed tests, production build, public health/homepage smoke, and Playwright desktop/mobile checks.
-- CI run #211 passed after the language prompt changes; its live smoke reported `aiConfigured: true`, health and homepage success, and email endpoint validation.
+- Latest code commit `e9349d56b0cbae08f04555e6cc6e13799c6808b5` is deployed live as Render deployment `dep-dc77vc2l0quc738v5lt0`.
+- GitHub Actions run #237 passed unit/API tests, production build, live public smoke, and Playwright desktop/mobile checks.
+- Live smoke reported `aiConfigured: true`, health and homepage success, and email endpoint validation.
 - CI live smoke explicitly skips authenticated session ownership and TTS because no dedicated QA access token is configured. Desktop/mobile viewport checks passed.
 - Supabase audit: `game_sessions` has 7 rows (7 active, 0 expired, 0 completed); `game_saves` has 0 rows.
 - RLS is enabled on both tables; no direct client policies exist. Table grants are limited to postgres/service_role.
@@ -42,7 +43,7 @@ Do not ask the user to repeat login/logout/re-login unless a new regression requ
 
 ## Current verification boundary
 
-The latest TTS/language code changes have been pushed to `main`. Their final CI and Render deployment must be checked before calling this exact revision live. CI passing does not prove real TTS audio quality. No current browser/audio measurement has verified:
+The latest TTS/language code revision is live on Render and CI run #237 passed. CI passing does not prove real TTS audio quality. No current browser/audio measurement has verified:
 - Bengali, English, and representative non-Latin language playback.
 - Male/female character voice distinction and role timbre.
 - First-audio latency and response delay on Android.
@@ -50,8 +51,7 @@ The latest TTS/language code changes have been pushed to `main`. Their final CI 
 
 ## Remaining work
 
-1. Confirm latest commit CI and Render deployment status.
-2. Perform authenticated live API checks: session create/resume, hidden-truth redaction, forged-evidence rejection, progression persistence, cross-user isolation, expiry, stale/concurrent turns, and replay resistance.
+1. Perform authenticated live API checks: session create/resume, hidden-truth redaction, forged-evidence rejection, progression persistence, cross-user isolation, expiry, stale/concurrent turns, and replay resistance.
 3. Test real Gemini TTS in signed-in browser sessions across representative languages and both voice genders; measure response and playback latency.
 4. Complete all three case playtests, replay/failure paths, refresh/archive restore, and manual accessibility checks.
 5. Implement scheduled physical deletion of expired sessions; seven-day expiry currently blocks access but does not delete rows.
