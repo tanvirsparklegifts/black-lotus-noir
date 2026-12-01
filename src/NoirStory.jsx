@@ -116,6 +116,7 @@ export default function NoirStory() {
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [detectiveGender, setDetectiveGender] = useState(savedGame?.detectiveGender || 'male');
   const [voiceLanguage, setVoiceLanguage] = useState(savedGame?.voiceLanguage && !['auto', 'bn-BD'].includes(savedGame.voiceLanguage) ? savedGame.voiceLanguage : 'auto');
+  const [showAudioConsent, setShowAudioConsent] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [isLiveMode, setIsLiveMode] = useState(false);
@@ -134,6 +135,8 @@ export default function NoirStory() {
   const mediaStreamRef = useRef(null);
   const recordingChunksRef = useRef([]);
   const recordingTimeoutRef = useRef(null);
+  const audioConsentRef = useRef(localStorage.getItem('bln_audio_consent_v1') === 'accepted');
+  const pendingHandsFreeRef = useRef(false);
   const liveModeRef = useRef(false);
   const handleDetectiveTurnRef = useRef(null);
   const startLiveListeningRef = useRef(null);
@@ -290,6 +293,11 @@ export default function NoirStory() {
   };
 
   const startVoiceInput = (handsFree = false) => {
+    if (!audioConsentRef.current) {
+      pendingHandsFreeRef.current = handsFree;
+      setShowAudioConsent(true);
+      return;
+    }
     if (isListening || recognitionRef.current || mediaRecorderRef.current) {
       stopVoiceInput();
       return;
@@ -853,6 +861,18 @@ export default function NoirStory() {
         </footer>
       </section>
 
+      {showAudioConsent && <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="audio-consent-title">
+        <section className="modal" onClick={event => event.stopPropagation()}>
+          <div className="drawer-head"><h2 id="audio-consent-title"><Mic size={18} /> MICROPHONE & AI PROCESSING</h2><button onClick={() => { setShowAudioConsent(false); if (pendingHandsFreeRef.current) { liveModeRef.current = false; setIsLiveMode(false); } pendingHandsFreeRef.current = false; }} aria-label="Close"><X /></button></div>
+          <p>When you use the microphone, NOIR records a short clip (up to 10 seconds) and sends it securely to the NOIR server and Google Gemini to transcribe your speech in its original language. The transcript is then used for the interrogation response. The app does not intentionally save the raw audio recording.</p>
+          <p className="muted">Google's processing and retention are governed by Google's terms and privacy policy. Do not speak passwords, payment details, government IDs, or other sensitive information. You can continue using text input without microphone access.</p>
+          <div className="completion-actions">
+            <button className="case-file-link" onClick={() => { setShowAudioConsent(false); if (pendingHandsFreeRef.current) { liveModeRef.current = false; setIsLiveMode(false); } pendingHandsFreeRef.current = false; }}>Cancel</button>
+            <button className="gold-button" onClick={() => { audioConsentRef.current = true; localStorage.setItem('bln_audio_consent_v1', 'accepted'); setShowAudioConsent(false); const handsFree = pendingHandsFreeRef.current; pendingHandsFreeRef.current = false; startVoiceInput(handsFree); }}>I agree — enable microphone</button>
+          </div>
+        </section>
+      </div>}
+
       {isConversationOpen && <div className="overlay" onClick={() => setIsConversationOpen(false)}>
         <aside className="drawer conversation-drawer" onClick={event => event.stopPropagation()}>
           <div className="drawer-head"><h2><MessageSquare size={18} /> CONVERSATION RECORD</h2><button onClick={() => setIsConversationOpen(false)}><X /></button></div>
@@ -908,7 +928,7 @@ export default function NoirStory() {
 
       <footer className="creator-credit" aria-label="Creator credits">
         <span className="creator-mark">BL</span>
-        <span className="creator-copy">A NOIR EXPERIENCE BY <strong>TONMOY</strong><small>Created &amp; architected by Md Tanvir Ahammed Tonmoy · AI-assisted development</small><small>When cloud sessions are enabled, anonymous sessions store game progress for up to 7 days; the local archive stays in this browser. AI and speech services may process dialogue or microphone transcripts. Do not enter sensitive personal information.</small><small><a href="https://github.com/tanvirsparklegifts/black-lotus-noir/blob/main/docs/PRIVACY.md" target="_blank" rel="noreferrer">Privacy notice (draft)</a> · <a href="https://github.com/tanvirsparklegifts/black-lotus-noir/blob/main/docs/TERMS.md" target="_blank" rel="noreferrer">Terms (draft)</a></small></span>
+        <span className="creator-copy">A NOIR EXPERIENCE BY <strong>TONMOY</strong><small>Created &amp; architected by Md Tanvir Ahammed Tonmoy · AI-assisted development</small><small>When cloud sessions are enabled, anonymous sessions store game progress for up to 7 days; the local archive stays in this browser. When microphone mode is used, up to 10 seconds of raw audio is sent to Google Gemini for transcription; transcripts and dialogue may also be processed by AI services. Do not enter sensitive personal information.</small><small><a href="https://github.com/tanvirsparklegifts/black-lotus-noir/blob/main/docs/PRIVACY.md" target="_blank" rel="noreferrer">Privacy notice (draft)</a> · <a href="https://github.com/tanvirsparklegifts/black-lotus-noir/blob/main/docs/TERMS.md" target="_blank" rel="noreferrer">Terms (draft)</a></small></span>
       </footer>
 
       {isNotebookOpen && <div className="overlay" onClick={() => setIsNotebookOpen(false)}>
