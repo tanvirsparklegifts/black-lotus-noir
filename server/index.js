@@ -463,7 +463,9 @@ app.post('/api/interrogate', requireSecureGameMode, async (req, res) => {
       const dialogue = buildFallbackDialogue({ message: latestMessage, evidence, presentedIds, newlyUnlocked, turnCount, language: offlineLocale });
       const response = normalizeInterrogation({
         dialogue,
-        action: newlyUnlocked ? 'The suspect glances at the newly presented clue.' : turnCount > 3 ? 'The suspect shifts uneasily in the chair.' : 'The suspect studies you carefully.',
+        action: isBanglaInput
+          ? (newlyUnlocked ? 'সন্দেহভাজন নতুন প্রমাণটির দিকে অস্বস্তি নিয়ে তাকায়।' : 'সন্দেহভাজন সতর্কভাবে আপনার দিকে তাকিয়ে থাকে।')
+          : (newlyUnlocked ? 'The suspect glances at the newly presented clue.' : turnCount > 3 ? 'The suspect shifts uneasily in the chair.' : 'The suspect studies you carefully.'),
         patienceDelta: -2,
         suspicionDelta: 3,
         emotionalState: newlyUnlocked ? 'Uneasy' : turnCount > 3 ? 'Nervous' : 'Guarded',
