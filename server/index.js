@@ -466,7 +466,7 @@ app.post('/api/interrogate', requireSecureGameMode, async (req, res) => {
       const latestMessage = history.at(-1)?.parts?.[0]?.text || '';
       const offlineLocale = boundedText(req.body?.language, 48) || 'auto';
       const isBanglaInput = /[ঀ-৿]/.test(latestMessage);
-      const isAsciiInput = /^[\\x00-\\x7F]*$/.test(latestMessage);
+      const isAsciiInput = /^[\x00-\x7F]*$/.test(latestMessage);
       const offlineLanguageAllowed = /^(en|bn)(-|$)/i.test(offlineLocale)
         || (offlineLocale === 'auto' && (isBanglaInput || isAsciiInput));
       if (!offlineLanguageAllowed) {
