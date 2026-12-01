@@ -6,8 +6,8 @@
 
 - Live URL: https://black-lotus-noir.onrender.com
 - Repository: https://github.com/tanvirsparklegifts/black-lotus-noir
-- Expected no-key mode: scripted offline dialogue and browser-native speech where the device supports it.
-- Progress is stored in the current browser only. Do not clear site data until the archive and refresh checks are complete.
+- Expected no-key mode: scripted offline dialogue in English and Bangla, plus browser-native speech where the device supports the selected locale.
+- Authenticated active case progression is stored in the Supabase session; the local archive and preferences remain in browser storage. Do not clear site data until the archive, sign-out/re-login, and refresh checks are complete.
 
 ## Case sequence
 
@@ -35,13 +35,15 @@ If an earlier save exists, the game resumes it. Record the case title shown in t
 ## Additional regression checks
 
 - **Evidence gate:** Before all three exhibits are discovered, a confession request must not end the case successfully.
-- **Bangla:** Set LANGUAGE to Bangla (Bangladesh), ask one question in Bangla, and check that the fallback response is Bengali. With all three exhibits found, use the Bangla confession phrase above.
+- **Multilingual text:** Test each selected language with a detective question and verify the suspect response stays in that language. Gemini text quality can vary by language; do not assume the 132-language TTS list guarantees identical text-model quality.
+- **Multilingual TTS:** Test representative scripts/locales across the 132-language Gemini 3.8 Flash TTS catalogue, including Bangla, English, Hindi, Arabic, Chinese, Japanese, Spanish, French, and an additional regional/minority language. Confirm audio starts, matches the transcript language, and does not silently use another locale.
+- **Offline fallback:** Confirm scripted dialogue remains in Bangla or English. Other languages require Gemini AI; do not silently accept an English fallback as multilingual success.
 - **Second case:** Use **New Case** and repeat the core success path for the other server fallback case.
 - **Replay:** Choose **REPLAY CASE** and confirm evidence discovery / presentation state resets.
 - **Refresh persistence:** Refresh the page during an active case; confirm the same case, transcript, and evidence state return.
 - **Archive resume:** Resume an active archived case and confirm the transcript and evidence state are restored.
 - **Failure state:** In a separate run, deliberately exhaust patience or raise suspicion; confirm the failure dossier appears and the case can be replayed.
-- **Voice fallback:** Enable voice. If the browser/device has a speech voice, confirm it speaks; otherwise confirm the game remains playable with text.
+- **Voice fallback:** Enable voice. If the browser/device has a matching speech voice, confirm it speaks in the selected language; if no matching voice is installed, confirm the app reports the limitation and text gameplay remains available.
 - **Mobile layout:** Test on a narrow phone viewport; confirm controls, dossier drawer, evidence cards, and archive remain usable.
 - **Desktop layout:** Test a wide viewport; confirm no overlap, clipped controls, or horizontal scrolling.
 
