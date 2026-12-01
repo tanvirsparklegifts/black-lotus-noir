@@ -1,51 +1,37 @@
 # Server-Authoritative Session Design
 
-**Status:** Initial authenticated session implementation committed; live security and gameplay verification still required.  
-**Release gate:** Required before a paid or production launch.
+**Status:** Core implementation deployed; user-confirmed email login/logout/re-login and same-account case restoration. Full authenticated security verification remains open.  
+**Release gate:** Required before public beta or production.
 
-## Why this is required
+## Current request model
 
-The previous API accepted client-supplied case definitions and progression. The authenticated session path now loads canonical state from Supabase, verifies the Supabase access token, derives the owner from `auth.uid()`, and accepts only a session ID, latest player message, and optional discovered evidence ID. Keep the legacy body path disabled in production by requiring the Render Supabase configuration.
+1. The player signs in through the Supabase passwordless email magic-link flow.
+2. The browser sends the Supabase access token as a bearer token.
+3. Express verifies the token with Supabase Auth and derives the owner from the verified user ID.
+4. Session creation, retrieval, and updates use secret-gated Supabase RPC functions.
+5. The browser sends a session ID, latest detective message, and optional evidence ID. The authenticated path does not accept client-supplied canonical case truth or authoritative progression.
+6. The server validates evidence, resolves clue progression, calculates patience/suspicion, enforces the confession gate, and persists the next session version.
+7. Responses redact hidden truth and seal unrevealed evidence.
 
-## Target request model
+## Storage and trust boundaries
 
-1. The client requests a new session using a server-known case ID or a server-side case-generation operation.
-2. The server validates the case and creates a cryptographically random session bearer token. Only a hash of the token is stored.
-3. The server stores the canonical case snapshot and authoritative game state: case ID, session status, turn count, patience, suspicion, discovered evidence, presented evidence, transcript, and timestamps.
-4. Each gameplay request contains the session token and the detective's latest message (plus an optional selected evidence ID). It does not submit a replacement case, state object, or full authoritative transcript.
-5. The server loads the session, validates ownership/token, appends the user message, applies evidence rules, calls the narrative provider if configured, validates the model response, and commits the updated state.
-6. The server—not the model or browser—decides whether a clue is unlocked, whether a confession is valid, and whether the session is won, lost, or still active.
-7. The client receives only the state needed to render the current view. Hidden truth, unrevealed clues, provider credentials, and internal scoring rules remain server-side.
+- `game_sessions` and `game_saves` have RLS enabled and no direct client table policies.
+- RPC functions run as SECURITY DEFINER with a fixed search path, authenticated-user checks, and an additional server-only secret.
+- The server secret is stored in the private database schema and Render environment only.
+- The browser stores access/refresh tokens and a local archive in local storage; this remains a security-review item.
+- Session expiry is seven days. The API rejects expired sessions, but scheduled physical deletion is not implemented.
+- `game_saves` exists but has no dedicated save-slot API.
 
-## Persistence and isolation
+## Verified and unverified
 
-- Use a durable database table for sessions and a separate case snapshot / evidence representation. A session must survive ordinary process restarts.
-- Store only a hash of each opaque session token; never log the raw token.
-- If player accounts are added, bind every session to an authenticated player ID and enforce ownership on every read/write. An anonymous session token is not a substitute for account authentication.
-- Use optimistic concurrency (a monotonically increasing session version) to reject stale or replayed writes.
-- Expire abandoned anonymous sessions and define a retention/deletion policy before collecting player accounts or personal data.
-- A single-process in-memory Map is not an acceptable production store: it loses sessions on restart and does not safely coordinate multiple instances.
+User-confirmed: login, sign-out, re-login, and same-account case-state restoration on 1 December 2026.
+
+Automated CI: unit/API tests, production build, public health/homepage smoke, and desktop/mobile rendering pass. The live smoke workflow skips authenticated ownership and TTS checks because it has no dedicated QA access token.
+
+Still required: live forged-evidence rejection, hidden-truth redaction, cross-user isolation, session expiry, stale/concurrent turn conflict, replay protection, account recovery, export/deletion, and independent RPC/security review.
 
 ## Abuse and cost controls
 
-- Keep global and per-route rate limits; add provider-specific quotas and a hard monthly spend ceiling before enabling paid AI.
-- Bound message length, transcript length, evidence count, model output size, and generation time.
-- Apply stricter limits to case generation and TTS than to ordinary health checks.
-- Do not expose provider errors, stack traces, prompts, or secrets to clients.
-- Add request IDs and structured operational logs without recording sensitive gameplay text by default.
+Global and per-feature rate limits, request-size limits, Helmet headers, exact-origin CORS checks, bounded model output, and server-side provider credentials are implemented. Operational alerting, abuse monitoring, spend limits, incident response, and a recovery/deletion runbook remain release tasks.
 
-## Migration sequence
-
-1. Move all playable case definitions, including the local starter case, into a server-owned case registry.
-2. Add session creation, session retrieval, and session-bound interrogation endpoints.
-3. Introduce durable storage and token hashing; configure backups and recovery.
-4. Update the client to send only a session token and the latest player action.
-5. Add tests for forged case IDs, forged evidence IDs, early confession, stale session versions, token reuse, cross-session access, expired sessions, process restart, and concurrent turns.
-6. Keep the old request shape disabled or behind a temporary development-only flag, then remove it before public beta.
-7. Complete manual gameplay and browser QA after the migration.
-
-## Current implementation boundary
-
-Implemented: Supabase anonymous authentication, server-side token verification, owner-scoped secret-gated RPC operations, direct table access revoked for client roles, server-owned session state, sealed unrecovered evidence in client responses, server-calculated patience/suspicion, server-side evidence validation, and server-side confession gating.
-
-Still required: verify anonymous sign-in configuration, live integration and negative tests, concurrency/version conflict handling, turn replay protection, account upgrade/recovery, cloud-save API, independent security review, and full manual gameplay/browser QA. Do not describe the game as tamper-proof or production-secure until these checks pass.
+Do not describe the system as tamper-proof or production-secure until the remaining live security tests and independent review pass.
