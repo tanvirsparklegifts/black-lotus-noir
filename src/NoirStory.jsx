@@ -117,6 +117,7 @@ export default function NoirStory() {
   const [detectiveGender, setDetectiveGender] = useState(savedGame?.detectiveGender || 'male');
   const [voiceLanguage, setVoiceLanguage] = useState(savedGame?.voiceLanguage && !['auto', 'bn-BD'].includes(savedGame.voiceLanguage) ? savedGame.voiceLanguage : 'auto');
   const [showAudioConsent, setShowAudioConsent] = useState(false);
+  const [audioConsentAccepted, setAudioConsentAccepted] = useState(() => localStorage.getItem('bln_audio_consent_v1') === 'accepted');
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [isLiveMode, setIsLiveMode] = useState(false);
@@ -838,6 +839,7 @@ export default function NoirStory() {
               >{isListening && !isLiveMode ? <MicOff size={17} /> : <Mic size={17} />}</button>
               {!isLiveMode && <button className="gold-button" type="submit" disabled={isLoading || !customInput.trim()}><Send size={15} /> Ask</button>}
             </form>
+            {audioConsentAccepted && <button className="case-file-link" type="button" onClick={() => { stopVoiceInput(); stopAudio(); liveModeRef.current = false; setIsLiveMode(false); audioConsentRef.current = false; localStorage.removeItem('bln_audio_consent_v1'); setAudioConsentAccepted(false); }}>REVOKE MICROPHONE CONSENT</button>}
           ) : (
             <section className={`case-completion ${gameState}`} aria-live="polite">
               <div className="completion-eyebrow">{caseStatus === 'closed' ? 'CASE FINISHED · ARCHIVED' : gameState === 'success' ? 'CONFESSION SECURED · CASE STILL OPEN' : 'INTERROGATION ENDED · CASE STILL OPEN'}</div>
@@ -864,11 +866,11 @@ export default function NoirStory() {
       {showAudioConsent && <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="audio-consent-title">
         <section className="modal" onClick={event => event.stopPropagation()}>
           <div className="drawer-head"><h2 id="audio-consent-title"><Mic size={18} /> MICROPHONE & AI PROCESSING</h2><button onClick={() => { setShowAudioConsent(false); if (pendingHandsFreeRef.current) { liveModeRef.current = false; setIsLiveMode(false); } pendingHandsFreeRef.current = false; }} aria-label="Close"><X /></button></div>
-          <p>When you use the microphone, NOIR records a short clip (up to 10 seconds) and sends it securely to the NOIR server and Google Gemini to transcribe your speech in its original language. The transcript is then used for the interrogation response. The app does not intentionally save the raw audio recording.</p>
+          <p>When you use the microphone, NOIR captures a short clip (up to 10 seconds). {voiceLanguage === 'auto' ? 'In Auto language mode, the clip is sent securely to the NOIR server and Google Gemini to transcribe your speech and detect whether you spoke Bangla or English.' : `With ${voiceLanguage} selected, your browser’s speech-recognition provider processes the audio in that language.`} The transcript is then used for the interrogation response. The app does not intentionally save the raw audio recording.</p>
           <p className="muted">Google's processing and retention are governed by Google's terms and privacy policy. Do not speak passwords, payment details, government IDs, or other sensitive information. You can continue using text input without microphone access.</p>
           <div className="completion-actions">
             <button className="case-file-link" onClick={() => { setShowAudioConsent(false); if (pendingHandsFreeRef.current) { liveModeRef.current = false; setIsLiveMode(false); } pendingHandsFreeRef.current = false; }}>Cancel</button>
-            <button className="gold-button" onClick={() => { audioConsentRef.current = true; localStorage.setItem('bln_audio_consent_v1', 'accepted'); setShowAudioConsent(false); const handsFree = pendingHandsFreeRef.current; pendingHandsFreeRef.current = false; startVoiceInput(handsFree); }}>I agree — enable microphone</button>
+            <button className="gold-button" onClick={() => { audioConsentRef.current = true; localStorage.setItem('bln_audio_consent_v1', 'accepted'); setAudioConsentAccepted(true); setShowAudioConsent(false); const handsFree = pendingHandsFreeRef.current; pendingHandsFreeRef.current = false; startVoiceInput(handsFree); }}>I agree — enable microphone</button>
           </div>
         </section>
       </div>}
