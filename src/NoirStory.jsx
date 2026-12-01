@@ -64,7 +64,8 @@ async function apiAudioRequest(blob) {
   const send = token => fetch('/api/transcribe', {
     method: 'POST',
     headers: { 'Content-Type': blob.type || 'audio/webm', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: blob
+    body: blob,
+    signal: AbortSignal.timeout(25000)
   });
   let token = localStorage.getItem('bln_supabase_access_token');
   let response = await send(token);
