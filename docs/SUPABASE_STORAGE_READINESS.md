@@ -1,39 +1,41 @@
 # Supabase Storage Readiness — BLACK LOTUS / NOIR
 
-**Date:** 30 November 2026  
+**Audit date:** 1 December 2026  
 **Supabase project:** `black-lotus-noir` (`jirkyzdomvilmblkqmvu`)  
-**Region:** `ap-southeast-1` (Singapore)
+**Region:** Singapore
 
 ## Verified infrastructure
 
-- Supabase project exists and reports `ACTIVE_HEALTHY`.
+- Supabase project is active and healthy.
 - `public.game_sessions` and `public.game_saves` exist; RLS is enabled on both.
-- RLS is enabled on both tables. Direct table grants and all direct table policies for `anon` / `authenticated` have been removed; the application cannot read or mutate session JSON through the public table REST endpoints.
-- Session reads/writes now pass through three `SECURITY DEFINER` RPC functions gated by a 384-bit server secret, plus the caller's authenticated `auth.uid()`. The secret is stored in a non-exposed `private` schema and only in the Render server environment.
-- Supabase Security Advisor reports informational no-policy findings for the locked tables and warnings that authenticated users can invoke the secret-gated RPC functions. The functions reject calls without the server secret; this design still requires an independent review.
-- No rows existed in either table at the time of hardening.
+- No direct `anon` or `authenticated` table policies exist. Current table grants are limited to `postgres` and `service_role`.
+- Session reads/writes use three `SECURITY DEFINER` RPCs: `noir_create_session`, `noir_get_session`, and `noir_update_session`. All have a fixed `search_path`; authenticated users can execute them, anonymous users cannot. The RPCs require the additional high-entropy server secret and authenticated `auth.uid()`.
+- The server secret remains in the private schema and Render server environment; it is not stored in Git or client code.
 
-## Database hardening applied
+## Live database snapshot
 
-- `game_sessions.owner_id` is now NOT NULL and references `auth.users(id)`.
-- Added an owner/update-time index and a partial expiry index for sessions.
-- Added a unique `(user_id, slot_key)` index and a user/update-time index for saves.
-- SQL is recorded in [the migration file](../supabase/migrations/202611300001_harden_game_session_storage.sql).
+- `game_sessions`: 7 rows, all currently active; 0 expired and 0 completed at audit time.
+- `game_saves`: 0 rows.
+- No `pg_cron.job` relation exists in this project, so there is no verified scheduled expiry-deletion job.
+- Seven-day expiry is enforced by the API, but expiry currently blocks access only; it does not physically delete expired rows.
+- The separate `game_saves` table has no dedicated application API yet.
 
-## Integration status — implementation pushed; live verification pending
+## Authentication and session integration
 
-- Express now creates anonymous Supabase Auth identities, verifies each access token server-side, and derives ownership from `auth.uid()` rather than a client-supplied user ID.
-- Session creation, retrieval, and updates use secret-gated RPC functions. The secret is generated in Postgres, stored in the non-exposed `private` schema, and configured as a Render secret; it is not committed to Git.
-- The client sends a session ID, the latest detective message, and at most one selected evidence ID. It no longer sends the canonical case, hidden truth, patience, suspicion, or full evidence inventory in the authenticated session path.
-- Session updates use an expected-version check in the database RPC to reject stale concurrent writes.
-- Canonical case data and hidden truth remain in the server-side session JSON. Responses to the player redact hidden truth and replace undiscovered exhibits with sealed placeholders.
-- Server code derives the player from the verified bearer token, rejects evidence not yet discovered in that session, calculates progression, enforces the confession gate, and persists each turn.
-- The legacy client-authoritative path remains available only when Supabase server configuration is absent (for local demo/test mode); the live Render service is configured to use the authenticated path.
+- The current UI uses passwordless Supabase email magic-link authentication. The legacy anonymous-auth endpoint remains in the server but is not the primary UI flow.
+- The user confirmed successful login, sign-out, re-login, and restoration of the same case state on 1 December 2026.
+- The browser stores access and refresh tokens in local storage for same-browser session restoration.
+- Express verifies Supabase access tokens and derives the player identity from the verified token, not a client-supplied user ID.
+- Session creation, retrieval, and updates use secret-gated RPCs. Canonical case data, hidden truth, evidence progression, and confession gating remain server-authoritative.
+- The client receives sealed placeholders for undiscovered evidence and does not receive hidden truth.
 
-**Blocking configuration discovered by live CI:** Supabase Auth currently returns `422 anonymous_provider_disabled`. Anonymous Sign-Ins are disabled for this project. The connector available in this workspace cannot change Auth provider toggles. Enable it in Supabase Dashboard → Authentication → Providers → Anonymous Sign-Ins, then rerun the live smoke workflow. Until this is enabled, the secure API intentionally rejects gameplay requests rather than falling back to client-authoritative state.
+## Remaining verification
 
-After enabling: live create/resume/turn/forged-evidence/cross-user tests, Gemini/TTS provider checks, and desktop/mobile browser checks must pass. Turn versioning is enforced with an optimistic concurrency check; live stale-write tests and full request replay protection still need verification. Cloud save currently persists game sessions; the separate `game_saves` table is not yet used by a dedicated save API.
+- Live authenticated API tests for session creation, resume, turn persistence, forged evidence rejection, hidden-truth redaction, cross-user isolation, expiry, and concurrent/stale writes.
+- Request replay protection and independent review of the authenticated SECURITY DEFINER RPC pattern.
+- Scheduled physical deletion of expired sessions, plus user-requested export/deletion.
+- Implement the cloud-save slot API or remove the unused `game_saves` table from the promised feature scope.
+- Account recovery and cross-device restoration tests.
+- Keep the product classified as an early-access prototype until these checks pass.
 
-Never put a service-role/secret key in Vite variables, browser code, Git, or this document. The publishable key is not a secret; `NOIR_SESSION_API_SECRET` is server-only. The current app stores anonymous access and refresh tokens in browser local storage to resume a session on that browser; this remains a security-review item.
-
-Until live tests and manual QA pass, retain the early-access prototype classification.
+Never put a service-role key or `NOIR_SESSION_API_SECRET` in Vite variables, browser code, Git, or documentation.
