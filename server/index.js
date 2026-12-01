@@ -118,14 +118,25 @@ const alternateDemoCase = {
   ]
 };
 
-function pcm16ToWavBase64(base64Pcm, sampleRate = 24000) {
-  const pcm = Buffer.from(base64Pcm, 'base64');
+function audioToWavBase64(base64Audio, sampleRate = 24000) {
+  const audio = Buffer.from(base64Audio, 'base64');
+  // Gemini 3.8 unary TTS returns a complete WAV file by default. Preserve
+  // its RIFF/WAVE container instead of wrapping it in a second WAV header.
+  if (
+    audio.length >= 44 &&
+    audio.toString('ascii', 0, 4) === 'RIFF' &&
+    audio.toString('ascii', 8, 12) === 'WAVE'
+  ) {
+    return audio.toString('base64');
+  }
+
+  // Headerless 16-bit little-endian mono PCM still needs a WAV container.
   const header = Buffer.alloc(44);
   const channels = 1;
   const bitsPerSample = 16;
   const byteRate = sampleRate * channels * bitsPerSample / 8;
   header.write('RIFF', 0);
-  header.writeUInt32LE(36 + pcm.length, 4);
+  header.writeUInt32LE(36 + audio.length, 4);
   header.write('WAVE', 8);
   header.write('fmt ', 12);
   header.writeUInt32LE(16, 16);
@@ -136,8 +147,8 @@ function pcm16ToWavBase64(base64Pcm, sampleRate = 24000) {
   header.writeUInt16LE(channels * bitsPerSample / 8, 32);
   header.writeUInt16LE(bitsPerSample, 34);
   header.write('data', 36);
-  header.writeUInt32LE(pcm.length, 40);
-  return Buffer.concat([header, pcm]).toString('base64');
+  header.writeUInt32LE(audio.length, 40);
+  return Buffer.concat([header, audio]).toString('base64');
 }
 
 function boundedText(value, max = 3000) {
@@ -659,13 +670,16 @@ app.post('/api/tts', requireSecureGameMode, async (req, res) => {
     const gender = req.body?.gender === 'female' ? 'female' : 'male';
     const role = req.body?.role === 'detective' ? 'detective' : 'suspect';
     const language = typeof req.body?.language === 'string' ? req.body.language : 'auto';
-    const languageName = language === 'auto' ? 'the same language used in the supplied text (detect it automatically)' : `the language with BCP-47 locale ${language}`;
+    const languageName = language === 'auto' ? 'the language of the supplied transcript' : `locale ${language}`;
     if (!text) return res.status(400).json({ error: 'Text is required.' });
     if (!GEMINI_API_KEY) return res.status(503).json({ error: 'Voice is unavailable until GEMINI_API_KEY is configured.' });
+    const voiceStyle = `A restrained, smooth mid-century film-noir ${gender}-voiced ${role} speaking in ${languageName}. Natural conversational pacing, clear articulation, controlled emotion, and character-appropriate delivery.`;
     const result = await geminiGenerate({
       model: TTS_MODEL,
       timeoutMs: 7000,
-      contents: [{ parts: [{ text: `Speak as the ${gender} ${role} in ${languageName}. Do not translate or change the wording. Use a restrained, smooth mid-century film-noir voice; keep delivery clear, natural, and character-appropriate: ${text}` }] }],
+      // Gemini 3.8 TTS expects a verbatim transcript; delivery instructions
+      // belong in speechMetadata.style and must not be spoken aloud.
+      contents: [{ parts: [{ text, speechMetadata: { style: voiceStyle } }] }],
       generationConfig: {
         responseModalities: ['AUDIO'],
         speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: gender === 'female' ? 'Kore' : 'Orus' } } }
@@ -673,8 +687,8 @@ app.post('/api/tts', requireSecureGameMode, async (req, res) => {
     });
     const audio = result?.candidates?.[0]?.content?.parts?.find(part => part.inlineData)?.inlineData;
     if (!audio?.data) throw new Error('TTS provider returned no audio.');
-    const sampleRate = Number(audio.mimeType?.match(/rate=(\d+)/)?.[1] || 24000);
-    res.json({ audioBase64: pcm16ToWavBase64(audio.data, sampleRate), mimeType: 'audio/wav' });
+    const sampleRate = Number(audio.mimeType?.match(/rate=(\\d+)/)?.[1] || 24000);
+    res.json({ audioBase64: audioToWavBase64(audio.data, sampleRate), mimeType: 'audio/wav' });
   } catch (error) {
     res.status(502).json({ error: error.message || 'Voice generation failed.' });
   }
