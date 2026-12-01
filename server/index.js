@@ -739,6 +739,46 @@ app.post('/api/tts', requireSecureGameMode, async (req, res) => {
   }
 });
 
+
+app.post('/api/transcribe', express.raw({ type: 'audio/*', limit: '8mb' }), requireSecureGameMode, async (req, res) => {
+  if (!GEMINI_API_KEY) return res.status(503).json({ error: 'Automatic voice transcription is unavailable until GEMINI_API_KEY is configured.' });
+  if (!Buffer.isBuffer(req.body) || req.body.length < 1000) return res.status(400).json({ error: 'No usable microphone audio was received.' });
+  const mimeType = String(req.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  const supportedTypes = new Set(['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/wav', 'audio/mpeg', 'audio/aac', 'audio/flac']);
+  if (!supportedTypes.has(mimeType)) return res.status(415).json({ error: `Unsupported microphone audio format: ${mimeType || 'unknown'}.` });
+  try {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(TEXT_MODEL)}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+      body: JSON.stringify({
+        contents: [{
+          role: 'user',
+          parts: [
+            { text: 'Transcribe the speech in this audio verbatim. Automatically identify the spoken language. Preserve the original language and writing system: Bengali speech must be transcribed in Bengali script; English speech in English. Do not translate, summarize, or add commentary. Return only the transcript.' },
+            { inline_data: { mime_type: mimeType, data: req.body.toString('base64') } }
+          ]
+        }],
+        generationConfig: { temperature: 0 }
+      }),
+      signal: AbortSignal.timeout(20000)
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const providerMessage = result?.error?.message || 'Gemini audio transcription failed.';
+      throw new Error(`Gemini transcription rejected the audio (${response.status}): ${String(providerMessage).slice(0, 180)}`);
+    }
+    const transcript = boundedText(result?.candidates?.[0]?.content?.parts?.find(part => part.text)?.text, 1200);
+    if (!transcript) return res.status(422).json({ error: 'No speech could be transcribed. Record again and speak clearly.' });
+    res.json({ transcript, detectedLanguage: resolveLanguage(transcript, 'auto') });
+  } catch (error) {
+    const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';
+    console.error('[transcribe] request failed:', String(error?.message || 'Unknown transcription error').slice(0, 260));
+    res.status(timedOut ? 504 : 502).json({
+      error: timedOut ? 'Voice transcription timed out after 20 seconds. Try a shorter recording.' : String(error?.message || 'Voice transcription failed.').slice(0, 240)
+    });
+  }
+});
+
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
   const status = error.type === 'entity.too.large'
