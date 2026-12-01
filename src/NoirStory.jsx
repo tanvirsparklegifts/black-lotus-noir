@@ -396,9 +396,65 @@ export default function NoirStory() {
     stopAudio();
     setIsSpeaking(true);
     const speechLocale = resolveSpeechLocale(text, voiceLanguage);
+    const languageLabel = speechLocale.toLowerCase().startsWith('bn') ? 'Bangla' : speechLocale;
+
+    // Start with the device TTS engine: it has no Gemini quota and can begin
+    // speaking as soon as the dialogue arrives. Wait briefly for Android's
+    // asynchronous voice registry before deciding that a locale is missing.
     try {
-      // Prefer cinematic Gemini TTS when a server-side key is configured.
-      const data = await apiRequest('/api/tts', { text, gender, role, language: voiceLanguage, languageName: VOICE_LANGUAGES.find(([name, code]) => code === speechLocale)?.[0] || 'Auto-detect' }, AbortSignal.timeout(22000));
+      if ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
+        let voices = window.speechSynthesis.getVoices();
+        if (!voices.length) {
+          await Promise.race([
+            new Promise(resolve => {
+              const done = () => resolve();
+              window.speechSynthesis.addEventListener?.('voiceschanged', done, { once: true });
+            }),
+            new Promise(resolve => window.setTimeout(resolve, 1400))
+          ]);
+          voices = window.speechSynthesis.getVoices();
+        }
+        const languagePrefix = speechLocale.split('-')[0].toLowerCase();
+        const localeVoices = voices.filter(voice => {
+          const voiceLocale = String(voice.lang || '').toLowerCase();
+          return voiceLocale === speechLocale.toLowerCase() || voiceLocale.startsWith(languagePrefix + '-');
+        });
+        if (localeVoices.length) {
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.rate = 0.94;
+          utterance.pitch = gender === 'female' ? 1.08 : 0.92;
+          utterance.lang = speechLocale;
+          const genderPattern = gender === 'female'
+            ? /female|woman|zira|samantha|victoria|karen|susan|aria|jenny/i
+            : /male|man|david|mark|daniel|guy|alex/i;
+          utterance.voice = localeVoices.find(voice => genderPattern.test(voice.name))
+            || localeVoices.find(voice => /natural|enhanced|premium/i.test(voice.name))
+            || localeVoices[0];
+          utterance.onend = () => {
+            setIsSpeaking(false);
+            if (liveModeRef.current) startLiveListeningRef.current?.();
+          };
+          utterance.onerror = event => {
+            setIsSpeaking(false);
+            setError(`Device voice playback failed (${event.error || 'unknown error'}).`);
+            if (liveModeRef.current) startLiveListeningRef.current?.();
+          };
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(utterance);
+          return;
+        }
+      }
+    } catch {
+      // Continue to the server voice provider if the device engine is unavailable.
+    }
+
+    // Cloud TTS is a secondary option only; avoid spending the small free quota
+    // when the phone already has a matching Bangla or English voice installed.
+    try {
+      const data = await apiRequest('/api/tts', {
+        text, gender, role, language: speechLocale,
+        languageName: languageLabel
+      }, AbortSignal.timeout(22000));
       if (typeof data.audioBase64 !== 'string' || data.audioBase64.length < 100) {
         throw new Error('Gemini TTS returned an empty or invalid audio payload.');
       }
@@ -417,44 +473,17 @@ export default function NoirStory() {
       };
       audioRef.current.onerror = () => {
         setIsSpeaking(false);
-        setError('Audio file was generated, but this browser could not decode or play it. Refresh the page and try again.');
+        setError('The generated audio could not be played by this browser.');
         if (liveModeRef.current) startLiveListeningRef.current?.();
       };
       await audioRef.current.play();
     } catch (err) {
-      // Free, keyless fallback: use the device/browser's built-in speech engine.
-      if ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
-        try {
-          window.speechSynthesis.cancel();
-          const utterance = new SpeechSynthesisUtterance(text);
-          utterance.rate = 0.92;
-          utterance.pitch = gender === 'female' ? 1.12 : 0.88;
-          utterance.lang = speechLocale;
-          const voices = window.speechSynthesis.getVoices();
-          const genderPattern = gender === 'female' ? /female|woman|zira|samantha|victoria|karen|susan|aria|jenny/i : /male|man|david|mark|daniel|guy|alex/i;
-          const localeVoices = voices.filter(voice => voice.lang.toLowerCase() === speechLocale.toLowerCase() || voice.lang.toLowerCase().startsWith(speechLocale.split('-')[0].toLowerCase()));
-          if (localeVoices.length === 0) {
-            throw new Error(`No device speech voice is installed for ${speechLocale}. Gemini voice generation is unavailable; use text input or enable a matching device voice.`);
-          }
-          const preferredVoice = localeVoices.find(voice => genderPattern.test(voice.name)) || localeVoices.find(voice => /natural|enhanced|premium/i.test(voice.name)) || localeVoices[0] || voices.find(voice => genderPattern.test(voice.name));
-          if (preferredVoice) utterance.voice = preferredVoice;
-          utterance.onend = () => {
-            setIsSpeaking(false);
-            if (liveModeRef.current) startLiveListeningRef.current?.();
-          };
-          utterance.onerror = () => {
-            setIsSpeaking(false);
-            if (liveModeRef.current) startLiveListeningRef.current?.();
-          };
-          window.speechSynthesis.speak(utterance);
-          return;
-        } catch {
-          // Fall through to the explicit unavailable message below.
-        }
-      }
       setIsSpeaking(false);
       const reason = String(err?.message || 'Unknown playback error').slice(0, 220);
-      setError(`Voice playback failed: ${reason}. Check the server TTS log if Gemini generation failed.`);
+      const deviceHint = speechLocale.toLowerCase().startsWith('bn')
+        ? 'Install or enable a Bangla speech voice in Android Text-to-speech settings.'
+        : 'Enable a matching speech voice in Android Text-to-speech settings.';
+      setError(`Voice playback unavailable: ${reason}. ${deviceHint}`);
       if (liveModeRef.current) startLiveListeningRef.current?.();
     }
   };
