@@ -25,6 +25,8 @@
 - [x] Add automated coverage ensuring same-origin production requests remain functional without weakening the explicit cross-origin allowlist.
 - [ ] Run full gameplay QA for the local starter case and both fallback cases using [PLAYTEST_GUIDE.md](PLAYTEST_GUIDE.md): clue unlock, evidence presentation, confession gate, fail state, replay, and browser refresh.
 - [x] Pass automated Chromium desktop/mobile rendering and horizontal-overflow checks in GitHub Actions; both 1440px desktop and 390px mobile passed.
+- [x] CI validates API health, homepage, AI configuration, malformed email input, build and unit/integration tests.
+- [ ] Add a dedicated authenticated QA token workflow; current CI cannot exercise live email-authenticated session ownership or TTS.
 - [ ] Manually inspect the [browser screenshots artifact](https://github.com/tanvirsparklegifts/black-lotus-noir/actions/runs/46389559763) and record any visual defects.
 - [ ] Verify keyboard navigation, visible focus, screen-reader labels, contrast, and reduced-motion behavior.
 - [x] Document the server-authoritative session target architecture and migration/test sequence in [SESSION_SECURITY_DESIGN.md](SESSION_SECURITY_DESIGN.md).
