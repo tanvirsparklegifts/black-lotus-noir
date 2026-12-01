@@ -1,4 +1,4 @@
-function audioToWavBase64(base64Audio, sampleRate = 24000) {
+export function audioToWavBase64(base64Audio, sampleRate = 24000) {
   const audio = Buffer.from(base64Audio, 'base64');
   // Gemini 3.8 unary TTS returns a complete WAV file by default. Preserve
   // its RIFF/WAVE container instead of wrapping it in a second WAV header.
