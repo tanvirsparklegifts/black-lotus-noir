@@ -464,6 +464,16 @@ app.post('/api/interrogate', requireSecureGameMode, async (req, res) => {
 
     if (!GEMINI_API_KEY) {
       const latestMessage = history.at(-1)?.parts?.[0]?.text || '';
+      const offlineLocale = boundedText(req.body?.language, 48) || 'auto';
+      const isBanglaInput = /[ঀ-৿]/.test(latestMessage);
+      const isAsciiInput = /^[\\x00-\\x7F]*$/.test(latestMessage);
+      const offlineLanguageAllowed = /^(en|bn)(-|$)/i.test(offlineLocale)
+        || (offlineLocale === 'auto' && (isBanglaInput || isAsciiInput));
+      if (!offlineLanguageAllowed) {
+        return res.status(503).json({
+          error: 'The scripted offline dialogue currently supports English and Bangla only. Enable Gemini AI for the other supported languages.'
+        });
+      }
       const nextLocked = evidence.find(item => !item.discovered && !discoveredIds.includes(item.id));
       const candidateClue = presentedIds.length > 0 && nextLocked ? nextLocked.name : '';
       const newlyUnlocked = resolveClueDisclosure(candidateClue, evidence, discoveredIds, presentedIds);
