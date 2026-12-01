@@ -31,7 +31,7 @@ The BLACK LOTUS / NOIR name, branding, original product materials, and repositor
 
 ## 5. AI-generated content
 
-Where enabled, AI services may process submitted detective dialogue and generate suspect dialogue, cases, and audio. Browser speech recognition may process microphone audio through the browser's selected recognition provider; raw microphone audio is not intentionally stored by BLACK LOTUS / NOIR. Outputs may be inaccurate, inconsistent, or unsuitable. The operator does not guarantee that generated content is unique or error-free. AI-generated content is part of a fictional entertainment experience and should not be treated as factual reporting.
+Where enabled, AI services may process submitted detective dialogue and generate suspect dialogue, cases, and audio. Before first microphone use, the player is asked to acknowledge audio processing. In Auto language mode, short microphone recordings (up to 10 seconds) are sent to the application server and Google Gemini for transcription and language detection; fixed-locale browser speech recognition may instead use the browser's selected recognition provider. Raw microphone audio is not intentionally stored by BLACK LOTUS / NOIR. Text-only input remains available. Outputs may be inaccurate, inconsistent, or unsuitable. The operator does not guarantee that generated content is unique or error-free. AI-generated content is part of a fictional entertainment experience and should not be treated as factual reporting.
 
 ## 6. Disclaimers and liability
 
