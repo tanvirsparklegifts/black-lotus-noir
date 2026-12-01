@@ -4,6 +4,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { normalizeEvidence, normalizeEvidenceIds, normalizeGeneratedEvidence, resolveClueDisclosure, canConfess, selectFallbackCase } from './game-engine.js';
+import { audioToWavBase64, extractAudioData } from './tts.js';
 import { supabaseConfigured, extractBearerToken, createAnonymousSession, sendEmailOtp, signOutUser, verifyAccessToken, insertGameSession, getOwnedGameSession, updateOwnedGameSession, refreshAnonymousSession } from './supabase.js';
 
 const app = express();
@@ -118,38 +119,6 @@ const alternateDemoCase = {
   ]
 };
 
-function audioToWavBase64(base64Audio, sampleRate = 24000) {
-  const audio = Buffer.from(base64Audio, 'base64');
-  // Gemini 3.8 unary TTS returns a complete WAV file by default. Preserve
-  // its RIFF/WAVE container instead of wrapping it in a second WAV header.
-  if (
-    audio.length >= 44 &&
-    audio.toString('ascii', 0, 4) === 'RIFF' &&
-    audio.toString('ascii', 8, 12) === 'WAVE'
-  ) {
-    return audio.toString('base64');
-  }
-
-  // Headerless 16-bit little-endian mono PCM still needs a WAV container.
-  const header = Buffer.alloc(44);
-  const channels = 1;
-  const bitsPerSample = 16;
-  const byteRate = sampleRate * channels * bitsPerSample / 8;
-  header.write('RIFF', 0);
-  header.writeUInt32LE(36 + audio.length, 4);
-  header.write('WAVE', 8);
-  header.write('fmt ', 12);
-  header.writeUInt32LE(16, 16);
-  header.writeUInt16LE(1, 20);
-  header.writeUInt16LE(channels, 22);
-  header.writeUInt32LE(sampleRate, 24);
-  header.writeUInt32LE(byteRate, 28);
-  header.writeUInt16LE(channels * bitsPerSample / 8, 32);
-  header.writeUInt16LE(bitsPerSample, 34);
-  header.write('data', 36);
-  header.writeUInt32LE(audio.length, 40);
-  return Buffer.concat([header, audio]).toString('base64');
-}
 
 function boundedText(value, max = 3000) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
@@ -720,8 +689,7 @@ app.post('/api/tts', requireSecureGameMode, async (req, res) => {
       const providerMessage = result?.error?.message || result?.message || 'Gemini TTS request failed.';
       throw new Error(`Gemini TTS error (${response.status}): ${String(providerMessage).slice(0, 180)}`);
     }
-    const audioData = result?.output_audio?.data
-      || result?.steps?.flatMap(step => step.content || []).filter(item => item.type === 'audio' && item.data).at(-1)?.data;
+    const audioData = extractAudioData(result);
     if (!audioData) throw new Error('Gemini TTS returned no audio payload.');
     res.json({ audioBase64: audioToWavBase64(audioData), mimeType: 'audio/wav', provider: 'gemini-3.8-flash-tts' });
   } catch (error) {
