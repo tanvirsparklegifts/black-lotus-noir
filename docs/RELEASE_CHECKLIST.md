@@ -31,7 +31,8 @@
 - [x] Connect Express to Supabase Auth and secret-gated database RPCs; keep the server credential in Render secrets only.
 - [x] Implement the authenticated session path: canonical server-owned case state, server-validated evidence IDs, server-calculated progression, and server-side confession gate.
 - [x] Revoke direct `anon` / `authenticated` table grants and policies; hide unrevealed case details from client responses.
-- [ ] Verify anonymous sign-in, session creation/resume, persistence, forged-evidence rejection, cross-user isolation, expired sessions, stale/concurrent turns, and replay resistance against the live deployment.
+- [x] User-confirmed email login, sign-out, re-login, and same-account case restoration (1 Dec 2026).
+- [ ] Verify authenticated session creation/resume, persistence, forged-evidence rejection, cross-user isolation, expired sessions, stale/concurrent turns, and replay resistance against the live deployment.
 - [ ] Add abuse monitoring and operational alerting appropriate to the expected traffic.
 - [ ] Complete dependency and security review; assess request validation, error disclosure, rate-limit bypass, and denial-of-service risks.
 - [ ] Complete privacy, age eligibility, consumer terms, and jurisdiction review; publish approved notices and a monitored contact. Bangladesh Personal Data Protection Act, 2026 review and cross-border processing assessment are required.
