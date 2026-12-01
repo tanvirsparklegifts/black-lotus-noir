@@ -154,17 +154,26 @@ function normalizeHistory(history) {
 
 function isTransientAiError(error) {
   const message = String(error?.message || '');
-  return /\b(429|500|502|503|504)\b|high demand|temporarily unavailable|overloaded|rate.?limit|resource exhausted/i.test(message);
+  return /\b(429|500|502|503|504)\b|high demand|temporarily unavailable|overloaded|rate.?limit|resource exhausted|timed? ?out|deadline exceeded|aborted/i.test(message);
 }
 
-async function geminiGenerate({ model, contents, systemInstruction, generationConfig }) {
+async function geminiGenerate({ model, contents, systemInstruction, generationConfig, timeoutMs = 9000 }) {
   if (!GEMINI_API_KEY) throw new Error('AI provider is not configured. Set GEMINI_API_KEY on the server.');
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
-    body: JSON.stringify({ contents, systemInstruction, generationConfig })
-  });
+  let response;
+  try {
+    response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+      body: JSON.stringify({ contents, systemInstruction, generationConfig }),
+      signal: AbortSignal.timeout(timeoutMs)
+    });
+  } catch (error) {
+    if (error?.name === 'TimeoutError' || error?.name === 'AbortError') {
+      throw new Error(`AI provider request timed out (504) after ${timeoutMs}ms.`);
+    }
+    throw error;
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const message = data?.error?.message || 'AI provider request failed';
@@ -655,6 +664,7 @@ app.post('/api/tts', requireSecureGameMode, async (req, res) => {
     if (!GEMINI_API_KEY) return res.status(503).json({ error: 'Voice is unavailable until GEMINI_API_KEY is configured.' });
     const result = await geminiGenerate({
       model: TTS_MODEL,
+      timeoutMs: 7000,
       contents: [{ parts: [{ text: `Speak as the ${gender} ${role} in ${languageName}. Do not translate or change the wording. Use a restrained, smooth mid-century film-noir voice; keep delivery clear, natural, and character-appropriate: ${text}` }] }],
       generationConfig: {
         responseModalities: ['AUDIO'],
