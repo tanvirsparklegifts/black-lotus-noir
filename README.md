@@ -13,7 +13,7 @@
 
 BLACK LOTUS is an independent product initiative under EliteAxis Global. NOIR focuses on investigative storytelling, evidence analysis, character dialogue, and player decisions.
 
-> **Status:** Live early-access prototype. Server-authoritative Supabase session code is implemented, but the live project currently has Anonymous Sign-Ins disabled. Enable that provider before cloud gameplay can start; live auth, persistence, concurrency, browser and provider verification remain release gates.
+> **Status:** Live early-access prototype. The user confirmed email login, sign-out, re-login, and restoration of the same case state on 1 December 2026. Latest CI verifies API health, AI configuration, homepage, tests, build, and desktop/mobile rendering. Full authenticated ownership, cross-user isolation, concurrent-turn, and real multilingual TTS playback remain release gates.
 
 ## Included in this foundation
 
@@ -37,8 +37,8 @@ This repository is dedicated to BLACK LOTUS / NOIR. It is separate from AETHERON
 | Web client | React, Vite, responsive CSS |
 | API service | Node.js, Express |
 | Narrative adapter | Server-side Gemini API integration |
-| Audio | Gemini TTS proxy when configured; browser-native speech fallback without a key |
-| Game state | Supabase-backed authenticated anonymous sessions; server owns case truth, evidence progression and confession gating; local archive remains browser-side |
+| Audio | Gemini 3.8 Flash TTS through the Interactions API (132 supported TTS languages); browser-native speech fallback is device-dependent |
+| Game state | Supabase-backed email-authenticated sessions; server owns case truth, evidence progression and confession gating; local archive remains browser-side |
 | Quality | Node test runner and GitHub Actions CI |
 
 ## Local development
@@ -64,8 +64,8 @@ Without a Gemini key, the app supplies a deterministic demo case and a scripted 
 
 ## Known limitations before production
 
-- When Supabase Anonymous Sign-Ins are enabled, active game sessions and limited dialogue history are stored for up to seven days; local archives and preferences remain in browser storage. Anonymous identities are not verified accounts and do not support account recovery or cross-device transfer. The current project toggle is still disabled, so cloud gameplay is blocked until it is enabled.
-- Server-authoritative session logic is implemented, but the live smoke test must confirm anonymous sign-in, session create/resume, persistence, forged-evidence rejection, cross-user isolation and concurrent-turn handling before this is treated as beta-ready.
+- Email magic-link authentication is implemented. Active game sessions and limited dialogue history carry a seven-day expiry timestamp; expiry blocks API access but does not physically delete rows. Local archives, preferences, and access/refresh tokens remain in browser storage. Automated cleanup, self-service export/deletion, dedicated cloud-save slots, and cross-device recovery are not yet complete.
+- Server-authoritative session logic is implemented. The user has confirmed login/logout/re-login and same-account case restoration. CI still skips authenticated session/TTS tests because it has no dedicated QA access token; forged-evidence rejection, cross-user isolation, expiry, concurrency and replay handling still need live authenticated verification.
 - Add stronger abuse controls and complete privacy/data-retention review before public launch.
 - Free hosting tiers may sleep, impose quotas, or change terms; permanent zero-cost operation is not guaranteed.
 
@@ -89,9 +89,11 @@ Without a Gemini key, the app supplies a deterministic demo case and a scripted 
 - [x] Add authenticated Supabase-backed game sessions and server-side progression authority.
 - [ ] Add durable account upgrade / recovery and dedicated cloud-save slots.
 - [x] Normalize Gemini PCM speech output to WAV for browser playback.
-- [ ] Complete real-browser audio testing for Gemini TTS and device-native speech fallback.
+- [x] Add the 132-language Gemini 3.8 Flash TTS language selector and use the Gemini Interactions API request format.
+- [ ] Complete real-browser audio testing for Gemini TTS and device-native speech fallback across representative languages and voice genders.
+- [ ] Expand the scripted offline dialogue fallback beyond English and Bangla.
 - [x] Add CI smoke tests for live API authentication, session ownership, evidence validation and desktop/mobile rendering.
-- [ ] Complete account recovery, user deletion/export controls, privacy controls, legal review and production deployment review.
+- [ ] Complete account recovery, user deletion/export controls, automated expiry deletion, privacy controls, legal review and production deployment review.
 
 ## Privacy, terms, and release status
 
