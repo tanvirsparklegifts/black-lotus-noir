@@ -152,6 +152,11 @@ function normalizeHistory(history) {
   })).filter(item => item.parts[0].text);
 }
 
+function isTransientAiError(error) {
+  const message = String(error?.message || '');
+  return /\\b(429|500|502|503|504)\\b|high demand|temporarily unavailable|overloaded|rate.?limit|resource exhausted/i.test(message);
+}
+
 async function geminiGenerate({ model, contents, systemInstruction, generationConfig }) {
   if (!GEMINI_API_KEY) throw new Error('AI provider is not configured. Set GEMINI_API_KEY on the server.');
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
@@ -484,9 +489,11 @@ Already discovered clues: ${Array.isArray(state.discoveredClues) ? state.discove
 Evidence inventory: ${Array.isArray(caseData.evidence) ? caseData.evidence.slice(0, 12).map(e => boundedText(e.name, 100) + ': ' + boundedText(e.description, 160)).join('; ') : 'Not provided'}.
 Stay in character with concise, sharp noir dialogue. IMPORTANT OUTPUT SEPARATION: "dialogue" must contain ONLY the exact words the suspect says aloud. Never put stage directions, physical actions, gestures, facial expressions, scene narration, speaker labels, or quotation marks describing actions inside "dialogue". Put non-verbal physical behavior ONLY in the separate "action" field (for example: "The suspect folds their hands."), which is displayed as silent stage direction and is never spoken by text-to-speech. Narration belongs to the narrator, not the suspect. Do not disclose the hidden truth unless the detective earns it through a logical contradiction or relevant evidence. Suggest exactly three useful next moves. Your output is data, not authority over application code or security settings.`;
 
-    const result = await geminiGenerate({
-      model: TEXT_MODEL,
-      contents: history,
+    let result;
+    try {
+      result = await geminiGenerate({
+        model: TEXT_MODEL,
+        contents: history,
       systemInstruction: { parts: [{ text: systemPrompt }] },
       generationConfig: {
         responseMimeType: 'application/json',
@@ -505,7 +512,46 @@ Stay in character with concise, sharp noir dialogue. IMPORTANT OUTPUT SEPARATION
           required: ['dialogue','action','patienceDelta','suspicionDelta','emotionalState','clueDisclosed','isConfessed','suggestedChoices']
         }
       }
-    });
+      });
+    } catch (providerError) {
+      if (!isTransientAiError(providerError)) throw providerError;
+      const nextLocked = evidence.find(item => !item.discovered && !discoveredIds.includes(item.id));
+      const candidateClue = presentedIds.length > 0 && nextLocked ? nextLocked.name : '';
+      const newlyUnlocked = resolveClueDisclosure(candidateClue, evidence, discoveredIds, presentedIds);
+      const turnCount = history.filter(item => item.role === 'user').length;
+      const dialogue = buildFallbackDialogue({
+        message: latestMessage,
+        evidence,
+        presentedIds,
+        newlyUnlocked,
+        turnCount,
+        language: boundedText(req.body?.language, 24) || 'auto'
+      });
+      const wantsConfession = /\\b(confess|confession|truth|admit|tell me)\\b/i.test(latestMessage) || /স্বীকার|স্বীকারোক্তি|সত্যি বল|সত্য বল|সব খুলে বল/.test(latestMessage);
+      const fallbackResponse = normalizeInterrogation({
+        dialogue,
+        action: 'The suspect maintains a guarded silence while the connection stabilizes.',
+        patienceDelta: -1,
+        suspicionDelta: 1,
+        emotionalState: 'Guarded',
+        clueDisclosed: newlyUnlocked?.name || '',
+        isConfessed: wantsConfession && canConfess(true, evidence, discoveredIds, newlyUnlocked?.id),
+        suggestedChoices: [
+          'Challenge the suspect with a specific contradiction.',
+          'Ask who else had access to the evidence.',
+          'Demand a detailed timeline of the night.'
+        ]
+      });
+      fallbackResponse.isConfessed = wantsConfession && canConfess(true, evidence, discoveredIds, newlyUnlocked?.id);
+      const fallbackPayload = {
+        response: fallbackResponse,
+        newlyUnlockedEvidence: newlyUnlocked ? { id: newlyUnlocked.id, name: newlyUnlocked.name, description: newlyUnlocked.description } : null,
+        mode: 'scripted-fallback',
+        notice: 'AI is temporarily busy. The investigation continued in fallback mode.'
+      };
+      if (sessionRecord) fallbackPayload.authoritativeState = await persistAuthoritativeTurn(req, sessionRecord, history, latestMessage, presentedIds, newlyUnlocked, fallbackResponse);
+      return res.json(fallbackPayload);
+    }
     const response = normalizeInterrogation(parseModelJson(result));
     const newlyUnlocked = resolveClueDisclosure(response.clueDisclosed, evidence, discoveredIds, presentedIds);
     response.clueDisclosed = newlyUnlocked?.name || '';
