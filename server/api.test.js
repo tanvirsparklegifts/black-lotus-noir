@@ -106,6 +106,22 @@ test('interrogation rejects an empty detective history', async () => {
   assert.match((await response.json()).error, /detective message/i);
 });
 
+test('offline mode refuses to silently answer in English for other selected languages', async () => {
+  const response = await fetch(`${baseUrl}/api/interrogate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      caseData: { title: 'Test Case', suspectName: 'Test Suspect', evidence: [] },
+      state: {},
+      language: 'fr-FR',
+      languageName: 'French (France)',
+      history: [{ speaker: 'detective', text: 'Où étiez-vous hier soir ?' }]
+    })
+  });
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /English and Bangla only/i);
+});
+
 test('scripted interrogation responds with bounded structured output', async () => {
   const response = await fetch(`${baseUrl}/api/interrogate`, {
     method: 'POST',
