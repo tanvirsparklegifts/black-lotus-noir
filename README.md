@@ -101,6 +101,7 @@ Without a Gemini key, the app supplies deterministic demo cases and scripted int
 - [Privacy notice draft](docs/PRIVACY.md) — describes current browser-local storage and server / optional AI-provider processing; not yet legally approved.
 - [Terms of use draft](docs/TERMS.md) — requires operator and jurisdiction-specific legal review before publication.
 - [Release readiness checklist](docs/RELEASE_CHECKLIST.md) — current evidence, blockers, and release gates.
+- [Project handover status](docs/PROJECT_STATUS.md) — latest verified stopping point, deployment evidence, and remaining work.
 - [Server-authoritative session design](docs/SESSION_SECURITY_DESIGN.md) — implementation boundary and remaining verification.
 - [Supabase storage readiness](docs/SUPABASE_STORAGE_READINESS.md) — Auth, secret-gated RPC, RLS and database integration status.
 - [Manual playtest guide](docs/PLAYTEST_GUIDE.md) — the final human QA sequence for all three playable cases.
