@@ -211,6 +211,8 @@ export default function NoirStory() {
   useEffect(() => () => {
     requestRef.current?.abort();
     recognitionRef.current?.stop();
+    if (mediaRecorderRef.current?.state === 'recording') mediaRecorderRef.current.stop();
+    mediaStreamRef.current?.getTracks().forEach(track => track.stop());
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.src = '';
@@ -287,12 +289,6 @@ export default function NoirStory() {
   };
 
   const startVoiceInput = (handsFree = false) => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      setError('Live microphone input is not supported in this browser. Open BLACK LOTUS in Chrome or use the text input.');
-      if (handsFree) { liveModeRef.current = false; setIsLiveMode(false); }
-      return;
-    }
     if (isListening || recognitionRef.current || mediaRecorderRef.current) {
       stopVoiceInput();
       return;
@@ -301,9 +297,15 @@ export default function NoirStory() {
       void startAutomaticVoiceInput(handsFree);
       return;
     }
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setError('Speech recognition is not supported in this browser. Use automatic mode or enter your message as text.');
+      if (handsFree) { liveModeRef.current = false; setIsLiveMode(false); }
+      return;
+    }
     try {
       const recognition = new SpeechRecognition();
-      recognition.lang = voiceLanguage === 'auto' ? 'bn-BD' : voiceLanguage;
+      recognition.lang = voiceLanguage;
       recognition.continuous = false;
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
