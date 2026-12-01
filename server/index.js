@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { normalizeEvidence, normalizeEvidenceIds, normalizeGeneratedEvidence, resolveClueDisclosure, canConfess, selectFallbackCase } from './game-engine.js';
 import { audioToWavBase64, extractAudioData } from './tts.js';
+import { containsBangla, resolveLanguage, resolveSpeechLocale } from './language.js';
 import { supabaseConfigured, extractBearerToken, createAnonymousSession, sendEmailOtp, signOutUser, verifyAccessToken, insertGameSession, getOwnedGameSession, updateOwnedGameSession, refreshAnonymousSession } from './supabase.js';
 
 const app = express();
@@ -128,10 +129,6 @@ function isBanglaLocale(language) {
   return /^bn(?:-|$)/i.test(String(language || ''));
 }
 
-function containsBangla(text) {
-  return /[\\u0980-\\u09FF]/.test(String(text || ''));
-}
-
 function banglaSuggestedChoices() {
   return [
     'প্রমাণের সঙ্গে সন্দেহভাজনের বক্তব্যের নির্দিষ্ট অসঙ্গতি দেখান।',
@@ -186,7 +183,7 @@ function parseModelJson(result) {
 
 function buildFallbackDialogue({ message, evidence, presentedIds, newlyUnlocked, turnCount, language = 'auto' }) {
   const q = String(message || '').toLowerCase();
-  const isBangla = /^bn(?:-|$)/i.test(language) || /[ঀ-৿]/.test(q);
+  const isBangla = /^bn(?:-|$)/i.test(language) || containsBangla(q);
   if (isBangla) {
     const shown = evidence.filter(item => presentedIds.includes(item.id));
     if (newlyUnlocked) return `আমি ${newlyUnlocked.name} চিনতে পারছি। চালান পাঠানোর পর এটি সরানো হয়েছিল, তবে স্থানান্তরের কাগজে আমার স্বাক্ষর নেই।`;
@@ -449,11 +446,10 @@ app.post('/api/interrogate', requireSecureGameMode, async (req, res) => {
 
     if (!GEMINI_API_KEY) {
       const latestMessage = history.at(-1)?.parts?.[0]?.text || '';
-      const offlineLocale = boundedText(req.body?.language, 48) || 'auto';
-      const isBanglaInput = /[ঀ-৿]/.test(latestMessage);
-      const isAsciiInput = /^[\x00-\x7F]*$/.test(latestMessage);
-      const offlineLanguageAllowed = /^(en|bn)(-|$)/i.test(offlineLocale)
-        || (offlineLocale === 'auto' && (isBanglaInput || isAsciiInput));
+      const requestedLanguage = boundedText(req.body?.language, 48) || 'auto';
+      const offlineLocale = resolveLanguage(latestMessage, requestedLanguage);
+      const isBanglaInput = isBanglaLocale(offlineLocale);
+      const offlineLanguageAllowed = /^(en|bn)(-|$)/i.test(offlineLocale);
       if (!offlineLanguageAllowed) {
         return res.status(503).json({
           error: 'The scripted offline dialogue currently supports English and Bangla only. Enable Gemini AI for the other supported languages.'
@@ -464,7 +460,7 @@ app.post('/api/interrogate', requireSecureGameMode, async (req, res) => {
       const newlyUnlocked = resolveClueDisclosure(candidateClue, evidence, discoveredIds, presentedIds);
       const wantsConfession = /\b(confess|confession|truth|admit|tell me)\b/i.test(latestMessage) || /স্বীকার|স্বীকারোক্তি|সত্যি বল|সত্য বল|সব খুলে বল/.test(latestMessage);
       const turnCount = history.filter(item => item.role === 'user').length;
-      const dialogue = buildFallbackDialogue({ message: latestMessage, evidence, presentedIds, newlyUnlocked, turnCount, language: boundedText(req.body?.language, 24) || 'auto' });
+      const dialogue = buildFallbackDialogue({ message: latestMessage, evidence, presentedIds, newlyUnlocked, turnCount, language: offlineLocale });
       const response = normalizeInterrogation({
         dialogue,
         action: newlyUnlocked ? 'The suspect glances at the newly presented clue.' : turnCount > 3 ? 'The suspect shifts uneasily in the chair.' : 'The suspect studies you carefully.',
@@ -473,7 +469,7 @@ app.post('/api/interrogate', requireSecureGameMode, async (req, res) => {
         emotionalState: newlyUnlocked ? 'Uneasy' : turnCount > 3 ? 'Nervous' : 'Guarded',
         clueDisclosed: newlyUnlocked?.name || '',
         isConfessed: wantsConfession && canConfess(true, evidence, discoveredIds, newlyUnlocked?.id),
-        suggestedChoices: isBanglaLocale(offlineLocale) || (offlineLocale === 'auto' && isBanglaInput)
+        suggestedChoices: isBanglaInput
           ? banglaSuggestedChoices()
           : [
               'Challenge the suspect with a specific contradiction.',
@@ -491,13 +487,12 @@ app.post('/api/interrogate', requireSecureGameMode, async (req, res) => {
       return res.json(payload);
     }
 
-    const responseLanguage = boundedText(req.body?.language, 48) || 'auto';
-    const responseLanguageName = boundedText(req.body?.languageName, 80) || responseLanguage;
+    const requestedLanguage = boundedText(req.body?.language, 48) || 'auto';
+    const responseLanguage = resolveLanguage(latestMessage, requestedLanguage);
+    const responseLanguageName = boundedText(req.body?.languageName, 80) || (isBanglaLocale(responseLanguage) ? 'Bangla' : 'English');
     const languageInstruction = isBanglaLocale(responseLanguage)
       ? 'Reply ONLY in natural Bangla using Bengali script as spoken in Bangladesh. This applies to every user-facing natural-language field: dialogue, action, clueDisclosed, and all suggestedChoices. Never answer in English. Keep proper names and evidence labels as written only when necessary.'
-      : responseLanguage === 'auto'
-        ? 'Reply in the same language and writing system as the detective latest message. If it is Bengali, reply in natural Bangla using Bengali script as spoken in Bangladesh. Never default to English when the message is clearly in another language.'
-        : `Reply ONLY in ${responseLanguageName} (locale ${responseLanguage}). Do not translate the detective message and do not switch to English. All user-facing natural-language fields must use this language.`;
+      : `Reply ONLY in natural English. This applies to every user-facing natural-language field: dialogue, action, clueDisclosed, and all suggestedChoices. Do not translate the detective message.`;
     const systemPrompt = `LANGUAGE REQUIREMENT: ${languageInstruction}\nYou are roleplaying as ${boundedText(caseData.suspectName, 80) || 'the suspect'} (${boundedText(caseData.suspectTitle, 100)}) in a 1940s film-noir interrogation game.
 Case: ${boundedText(caseData.title, 120)}
 Setting: ${boundedText(caseData.setting, 180)}
@@ -564,18 +559,18 @@ Stay in character with concise, sharp noir dialogue. IMPORTANT OUTPUT SEPARATION
         presentedIds,
         newlyUnlocked,
         turnCount,
-        language: boundedText(req.body?.language, 24) || 'auto'
+        language: responseLanguage
       });
       const wantsConfession = /\b(confess|confession|truth|admit|tell me)\b/i.test(latestMessage) || /স্বীকার|স্বীকারোক্তি|সত্যি বল|সত্য বল|সব খুলে বল/.test(latestMessage);
       const fallbackResponse = normalizeInterrogation({
         dialogue,
-        action: 'The suspect maintains a guarded silence while the connection stabilizes.',
+        action: isBanglaLocale(responseLanguage) ? 'সংযোগ স্বাভাবিক হওয়া পর্যন্ত সন্দেহভাজন নীরব ও সতর্ক থাকে।' : 'The suspect maintains a guarded silence while the connection stabilizes.',
         patienceDelta: -1,
         suspicionDelta: 1,
         emotionalState: 'Guarded',
         clueDisclosed: newlyUnlocked?.name || '',
         isConfessed: wantsConfession && canConfess(true, evidence, discoveredIds, newlyUnlocked?.id),
-        suggestedChoices: [
+        suggestedChoices: isBanglaLocale(responseLanguage) ? banglaSuggestedChoices() : [
           'Challenge the suspect with a specific contradiction.',
           'Ask who else had access to the evidence.',
           'Demand a detailed timeline of the night.'
@@ -592,19 +587,21 @@ Stay in character with concise, sharp noir dialogue. IMPORTANT OUTPUT SEPARATION
       return res.json(fallbackPayload);
     }
     const response = normalizeInterrogation(parseModelJson(result));
-    if (isBanglaLocale(responseLanguage)) {
-      if (!containsBangla(response.dialogue)) {
-        response.dialogue = buildFallbackDialogue({
-          message: latestMessage,
-          evidence,
-          presentedIds,
-          newlyUnlocked: null,
-          turnCount: history.filter(item => item.role === 'user').length,
-          language: 'bn-BD'
-        });
-      }
-      response.suggestedChoices = banglaSuggestedChoices();
+    const responseLanguageMismatch = isBanglaLocale(responseLanguage)
+      ? !containsBangla(response.dialogue)
+      : containsBangla(response.dialogue);
+    if (responseLanguageMismatch) {
+      response.dialogue = buildFallbackDialogue({
+        message: latestMessage, evidence, presentedIds, newlyUnlocked: null,
+        turnCount: history.filter(item => item.role === 'user').length, language: responseLanguage
+      });
+      response.action = isBanglaLocale(responseLanguage) ? 'সন্দেহভাজন সতর্কভাবে আপনার দিকে তাকিয়ে থাকে।' : 'The suspect watches you carefully.';
     }
+    response.suggestedChoices = isBanglaLocale(responseLanguage) ? banglaSuggestedChoices() : [
+      'Challenge the suspect with a specific contradiction.',
+      'Ask who else had access to the evidence.',
+      'Demand a detailed timeline of the night.'
+    ];
     const newlyUnlocked = resolveClueDisclosure(response.clueDisclosed, evidence, discoveredIds, presentedIds);
     response.clueDisclosed = newlyUnlocked?.name || '';
     response.isConfessed = canConfess(response.isConfessed, evidence, discoveredIds, newlyUnlocked?.id);
@@ -681,7 +678,8 @@ app.post('/api/tts', requireSecureGameMode, async (req, res) => {
   const transcript = boundedText(req.body?.text, 900);
   const gender = req.body?.gender === 'female' ? 'female' : 'male';
   const role = req.body?.role === 'detective' ? 'detective' : 'suspect';
-  const language = typeof req.body?.language === 'string' ? req.body.language : 'auto';
+  const requestedLanguage = typeof req.body?.language === 'string' ? req.body.language : 'auto';
+  const language = resolveSpeechLocale(transcript, requestedLanguage);
   const languageName = boundedText(req.body?.languageName, 80) || language;
   if (!transcript) return res.status(400).json({ error: 'Text is required.' });
   if (!GEMINI_API_KEY) return res.status(503).json({ error: 'Voice is unavailable until GEMINI_API_KEY is configured.' });
