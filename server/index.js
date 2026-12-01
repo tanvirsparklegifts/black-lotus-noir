@@ -691,13 +691,12 @@ app.post('/api/tts', requireSecureGameMode, async (req, res) => {
       providerError.status = response.status;
       throw providerError;
     }
-    }
     const audioData = extractAudioData(result);
     if (!audioData) throw new Error('Gemini TTS returned no audio payload.');
     res.json({ audioBase64: audioToWavBase64(audioData), mimeType: 'audio/wav', provider: 'gemini-3.8-flash-tts' });
   } catch (error) {
     const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError' || /timed out/i.test(String(error?.message || ''));
-    const status = timedOut ? 504 : (Number.isInteger(error?.status) ? 502 : 502);
+    const status = timedOut ? 504 : 502;
     // Log diagnostic metadata only; never log dialogue text, credentials, or audio payloads.
     console.error('[tts] generation failed:', String(error?.message || 'Unknown TTS error').slice(0, 300));
     res.status(status).json({
