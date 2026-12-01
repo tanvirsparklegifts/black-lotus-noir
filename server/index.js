@@ -665,32 +665,58 @@ app.post('/api/cases/generate', requireSecureGameMode, async (req, res) => {
 });
 
 app.post('/api/tts', requireSecureGameMode, async (req, res) => {
+  const transcript = boundedText(req.body?.text, 900);
+  const gender = req.body?.gender === 'female' ? 'female' : 'male';
+  const role = req.body?.role === 'detective' ? 'detective' : 'suspect';
+  const language = typeof req.body?.language === 'string' ? req.body.language : 'auto';
+  if (!transcript) return res.status(400).json({ error: 'Text is required.' });
+  if (!GEMINI_API_KEY) return res.status(503).json({ error: 'Voice is unavailable until GEMINI_API_KEY is configured.' });
+
+  // Gemini 3.8 TTS detects the transcript language automatically and supports
+  // 132 languages. The selected locale is a style hint, not a forced translation.
+  const voiceName = gender === 'female' ? 'Kore' : 'Charon';
+  const genderDirection = gender === 'female'
+    ? 'adult feminine alto voice'
+    : 'adult masculine baritone voice';
+  const roleDirection = role === 'detective'
+    ? 'measured, authoritative detective delivery'
+    : 'guarded, restrained suspect delivery';
+  const localeDirection = language === 'auto' ? 'automatically detect the transcript language' : `use the transcript language, selected locale hint ${language}`;
+  const style = `Speak in an ${genderDirection}, with ${roleDirection}. Use a restrained, smooth 1940s film-noir performance, natural conversational pacing, clear articulation, and controlled emotion. Please ${localeDirection}; do not translate or paraphrase the transcript.`;
+
   try {
-    const text = boundedText(req.body?.text, 900);
-    const gender = req.body?.gender === 'female' ? 'female' : 'male';
-    const role = req.body?.role === 'detective' ? 'detective' : 'suspect';
-    const language = typeof req.body?.language === 'string' ? req.body.language : 'auto';
-    const languageName = language === 'auto' ? 'the language of the supplied transcript' : `locale ${language}`;
-    if (!text) return res.status(400).json({ error: 'Text is required.' });
-    if (!GEMINI_API_KEY) return res.status(503).json({ error: 'Voice is unavailable until GEMINI_API_KEY is configured.' });
-    const voiceStyle = `A restrained, smooth mid-century film-noir ${gender}-voiced ${role} speaking in ${languageName}. Natural conversational pacing, clear articulation, controlled emotion, and character-appropriate delivery.`;
-    const result = await geminiGenerate({
-      model: TTS_MODEL,
-      timeoutMs: 7000,
-      // Gemini 3.8 TTS expects a verbatim transcript; delivery instructions
-      // belong in speechMetadata.style and must not be spoken aloud.
-      contents: [{ parts: [{ text, speechMetadata: { style: voiceStyle } }] }],
-      generationConfig: {
-        responseModalities: ['AUDIO'],
-        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: gender === 'female' ? 'Kore' : 'Orus' } } }
-      }
+    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+      body: JSON.stringify({
+        model: TTS_MODEL,
+        input: [{
+          type: 'user_input',
+          content: [{
+            type: 'text',
+            text: transcript,
+            annotations: [{ type: 'speech_metadata', style }]
+          }]
+        }],
+        response_format: { type: 'audio' },
+        generation_config: { speech_config: [{ voice: voiceName }] }
+      }),
+      signal: AbortSignal.timeout(7000)
     });
-    const audio = result?.candidates?.[0]?.content?.parts?.find(part => part.inlineData)?.inlineData;
-    if (!audio?.data) throw new Error('TTS provider returned no audio.');
-    const sampleRate = Number(audio.mimeType?.match(/rate=(\\d+)/)?.[1] || 24000);
-    res.json({ audioBase64: audioToWavBase64(audio.data, sampleRate), mimeType: 'audio/wav' });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const providerMessage = result?.error?.message || result?.message || 'Gemini TTS request failed.';
+      throw new Error(`Gemini TTS error (${response.status}): ${String(providerMessage).slice(0, 180)}`);
+    }
+    const audioData = result?.output_audio?.data
+      || result?.steps?.flatMap(step => step.content || []).filter(item => item.type === 'audio' && item.data).at(-1)?.data;
+    if (!audioData) throw new Error('Gemini TTS returned no audio payload.');
+    res.json({ audioBase64: audioToWavBase64(audioData), mimeType: 'audio/wav', provider: 'gemini-3.8-flash-tts' });
   } catch (error) {
-    res.status(502).json({ error: error.message || 'Voice generation failed.' });
+    const timedOut = error?.name === 'TimeoutError' || /timed out/i.test(String(error?.message || ''));
+    res.status(timedOut ? 504 : 502).json({
+      error: timedOut ? 'Voice generation timed out. Please retry.' : 'Voice generation is temporarily unavailable. Please retry or use the device speech fallback.'
+    });
   }
 });
 
