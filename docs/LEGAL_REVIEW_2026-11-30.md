@@ -22,11 +22,11 @@ The Act defines personal data broadly, includes biometric/voiceprint and crimina
 2. **Lawful basis, notice, and consent — BLOCKER**
    - Give a concise notice before collecting/storing player identifiers, gameplay dialogue, session state, and microphone transcripts.
    - Obtain a clear affirmative choice for optional microphone/speech-recognition and AI-provider processing; keep a text-only route.
-   - Explain anonymous and passwordless email Supabase authentication, including the purpose of each data category.
+   - Explain passwordless email magic-link Supabase authentication, including the purpose of each data category. Note that a legacy anonymous-auth endpoint exists in the server but is not exposed in the current UI.
 
 3. **Data-subject rights — BLOCKER**
    - Build a working process for access/copy/portability, correction, objection, consent withdrawal, and erasure requests.
-   - Identify how a requester can be verified for anonymous and email-authenticated accounts and how local browser data is handled.
+   - Identify how a requester can be verified for email-authenticated accounts and how local browser data is handled.
    - The current product has no self-service export/deletion UI and no published monitored privacy contact.
 
 4. **Retention and deletion — BLOCKER**
