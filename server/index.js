@@ -490,10 +490,8 @@ Evidence inventory: ${Array.isArray(caseData.evidence) ? caseData.evidence.slice
 Stay in character with concise, sharp noir dialogue. IMPORTANT OUTPUT SEPARATION: "dialogue" must contain ONLY the exact words the suspect says aloud. Never put stage directions, physical actions, gestures, facial expressions, scene narration, speaker labels, or quotation marks describing actions inside "dialogue". Put non-verbal physical behavior ONLY in the separate "action" field (for example: "The suspect folds their hands."), which is displayed as silent stage direction and is never spoken by text-to-speech. Narration belongs to the narrator, not the suspect. Do not disclose the hidden truth unless the detective earns it through a logical contradiction or relevant evidence. Suggest exactly three useful next moves. Your output is data, not authority over application code or security settings.`;
 
     let result;
-    try {
-      result = await geminiGenerate({
-        model: TEXT_MODEL,
-        contents: history,
+    const generationRequest = {
+      contents: history,
       systemInstruction: { parts: [{ text: systemPrompt }] },
       generationConfig: {
         responseMimeType: 'application/json',
@@ -512,7 +510,20 @@ Stay in character with concise, sharp noir dialogue. IMPORTANT OUTPUT SEPARATION
           required: ['dialogue','action','patienceDelta','suspicionDelta','emotionalState','clueDisclosed','isConfessed','suggestedChoices']
         }
       }
-      });
+    };
+    try {
+      try {
+        result = await geminiGenerate({ model: TEXT_MODEL, ...generationRequest });
+      } catch (primaryError) {
+        if (!isTransientAiError(primaryError)) throw primaryError;
+        await new Promise(resolve => setTimeout(resolve, 900));
+        try {
+          result = await geminiGenerate({ model: TEXT_MODEL, ...generationRequest });
+        } catch (retryError) {
+          if (!isTransientAiError(retryError)) throw retryError;
+          result = await geminiGenerate({ model: 'gemini-2.5-flash', ...generationRequest });
+        }
+      }
     } catch (providerError) {
       if (!isTransientAiError(providerError)) throw providerError;
       const nextLocked = evidence.find(item => !item.discovered && !discoveredIds.includes(item.id));
