@@ -154,7 +154,7 @@ function normalizeHistory(history) {
 
 function isTransientAiError(error) {
   const message = String(error?.message || '');
-  return /\\b(429|500|502|503|504)\\b|high demand|temporarily unavailable|overloaded|rate.?limit|resource exhausted/i.test(message);
+  return /\b(429|500|502|503|504)\b|high demand|temporarily unavailable|overloaded|rate.?limit|resource exhausted/i.test(message);
 }
 
 async function geminiGenerate({ model, contents, systemInstruction, generationConfig }) {
@@ -527,7 +527,7 @@ Stay in character with concise, sharp noir dialogue. IMPORTANT OUTPUT SEPARATION
         turnCount,
         language: boundedText(req.body?.language, 24) || 'auto'
       });
-      const wantsConfession = /\\b(confess|confession|truth|admit|tell me)\\b/i.test(latestMessage) || /স্বীকার|স্বীকারোক্তি|সত্যি বল|সত্য বল|সব খুলে বল/.test(latestMessage);
+      const wantsConfession = /\b(confess|confession|truth|admit|tell me)\b/i.test(latestMessage) || /স্বীকার|স্বীকারোক্তি|সত্যি বল|সত্য বল|সব খুলে বল/.test(latestMessage);
       const fallbackResponse = normalizeInterrogation({
         dialogue,
         action: 'The suspect maintains a guarded silence while the connection stabilizes.',
