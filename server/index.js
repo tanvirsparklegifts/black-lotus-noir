@@ -124,6 +124,22 @@ function boundedText(value, max = 3000) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }
 
+function isBanglaLocale(language) {
+  return /^bn(?:-|$)/i.test(String(language || ''));
+}
+
+function containsBangla(text) {
+  return /[\\u0980-\\u09FF]/.test(String(text || ''));
+}
+
+function banglaSuggestedChoices() {
+  return [
+    'প্রমাণের সঙ্গে সন্দেহভাজনের বক্তব্যের নির্দিষ্ট অসঙ্গতি দেখান।',
+    'প্রমাণটি আর কারা ব্যবহার বা স্পর্শ করতে পারত, তা জিজ্ঞাসা করুন।',
+    'সেই রাতের ঘটনার সময়ভিত্তিক বিস্তারিত বিবরণ চান।'
+  ];
+}
+
 function normalizeHistory(history) {
   if (!Array.isArray(history)) return [];
   return history.slice(-16).map(item => ({
@@ -457,11 +473,13 @@ app.post('/api/interrogate', requireSecureGameMode, async (req, res) => {
         emotionalState: newlyUnlocked ? 'Uneasy' : turnCount > 3 ? 'Nervous' : 'Guarded',
         clueDisclosed: newlyUnlocked?.name || '',
         isConfessed: wantsConfession && canConfess(true, evidence, discoveredIds, newlyUnlocked?.id),
-        suggestedChoices: [
-          'Challenge the suspect with a specific contradiction.',
-          'Ask who else had access to the evidence.',
-          'Demand a detailed timeline of the night.'
-        ]
+        suggestedChoices: isBanglaLocale(offlineLocale) || (offlineLocale === 'auto' && isBanglaInput)
+          ? banglaSuggestedChoices()
+          : [
+              'Challenge the suspect with a specific contradiction.',
+              'Ask who else had access to the evidence.',
+              'Demand a detailed timeline of the night.'
+            ]
       });
       response.isConfessed = wantsConfession && canConfess(true, evidence, discoveredIds, newlyUnlocked?.id);
       const payload = {
@@ -475,9 +493,11 @@ app.post('/api/interrogate', requireSecureGameMode, async (req, res) => {
 
     const responseLanguage = boundedText(req.body?.language, 48) || 'auto';
     const responseLanguageName = boundedText(req.body?.languageName, 80) || responseLanguage;
-    const languageInstruction = responseLanguage === 'auto'
-      ? 'Reply in the same language as the detective latest message. If it is Bengali, reply in natural Bangla as used in Bangladesh. Never default to English when the message is clearly in another language.'
-      : `Reply ONLY in ${responseLanguageName} (locale ${responseLanguage}). Do not translate the detective message and do not switch to English.`;
+    const languageInstruction = isBanglaLocale(responseLanguage)
+      ? 'Reply ONLY in natural Bangla using Bengali script as spoken in Bangladesh. This applies to every user-facing natural-language field: dialogue, action, clueDisclosed, and all suggestedChoices. Never answer in English. Keep proper names and evidence labels as written only when necessary.'
+      : responseLanguage === 'auto'
+        ? 'Reply in the same language and writing system as the detective latest message. If it is Bengali, reply in natural Bangla using Bengali script as spoken in Bangladesh. Never default to English when the message is clearly in another language.'
+        : `Reply ONLY in ${responseLanguageName} (locale ${responseLanguage}). Do not translate the detective message and do not switch to English. All user-facing natural-language fields must use this language.`;
     const systemPrompt = `LANGUAGE REQUIREMENT: ${languageInstruction}\nYou are roleplaying as ${boundedText(caseData.suspectName, 80) || 'the suspect'} (${boundedText(caseData.suspectTitle, 100)}) in a 1940s film-noir interrogation game.
 Case: ${boundedText(caseData.title, 120)}
 Setting: ${boundedText(caseData.setting, 180)}
@@ -572,6 +592,19 @@ Stay in character with concise, sharp noir dialogue. IMPORTANT OUTPUT SEPARATION
       return res.json(fallbackPayload);
     }
     const response = normalizeInterrogation(parseModelJson(result));
+    if (isBanglaLocale(responseLanguage)) {
+      if (!containsBangla(response.dialogue)) {
+        response.dialogue = buildFallbackDialogue({
+          message: latestMessage,
+          evidence,
+          presentedIds,
+          newlyUnlocked: null,
+          turnCount: history.filter(item => item.role === 'user').length,
+          language: 'bn-BD'
+        });
+      }
+      response.suggestedChoices = banglaSuggestedChoices();
+    }
     const newlyUnlocked = resolveClueDisclosure(response.clueDisclosed, evidence, discoveredIds, presentedIds);
     response.clueDisclosed = newlyUnlocked?.name || '';
     response.isConfessed = canConfess(response.isConfessed, evidence, discoveredIds, newlyUnlocked?.id);
