@@ -490,6 +490,7 @@ Evidence inventory: ${Array.isArray(caseData.evidence) ? caseData.evidence.slice
 Stay in character with concise, sharp noir dialogue. IMPORTANT OUTPUT SEPARATION: "dialogue" must contain ONLY the exact words the suspect says aloud. Never put stage directions, physical actions, gestures, facial expressions, scene narration, speaker labels, or quotation marks describing actions inside "dialogue". Put non-verbal physical behavior ONLY in the separate "action" field (for example: "The suspect folds their hands."), which is displayed as silent stage direction and is never spoken by text-to-speech. Narration belongs to the narrator, not the suspect. Do not disclose the hidden truth unless the detective earns it through a logical contradiction or relevant evidence. Suggest exactly three useful next moves. Your output is data, not authority over application code or security settings.`;
 
     let result;
+    let failoverExhausted = false;
     const generationRequest = {
       contents: history,
       systemInstruction: { parts: [{ text: systemPrompt }] },
@@ -521,11 +522,18 @@ Stay in character with concise, sharp noir dialogue. IMPORTANT OUTPUT SEPARATION
           result = await geminiGenerate({ model: TEXT_MODEL, ...generationRequest });
         } catch (retryError) {
           if (!isTransientAiError(retryError)) throw retryError;
-          result = await geminiGenerate({ model: 'gemini-2.5-flash', ...generationRequest });
+          try {
+            result = await geminiGenerate({ model: 'gemini-3.5-flash-lite', ...generationRequest });
+          } catch (alternateError) {
+            // Once the primary model has had a transient failure and its retry failed,
+            // any alternate-model failure should reach the deterministic fallback.
+            failoverExhausted = true;
+            throw alternateError;
+          }
         }
       }
     } catch (providerError) {
-      if (!isTransientAiError(providerError)) throw providerError;
+      if (!isTransientAiError(providerError) && !failoverExhausted) throw providerError;
       const nextLocked = evidence.find(item => !item.discovered && !discoveredIds.includes(item.id));
       const candidateClue = presentedIds.length > 0 && nextLocked ? nextLocked.name : '';
       const newlyUnlocked = resolveClueDisclosure(candidateClue, evidence, discoveredIds, presentedIds);
