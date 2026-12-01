@@ -386,9 +386,9 @@ export default function NoirStory() {
     if ((!audioEnabled && !force) || !text) return;
     stopAudio();
     setIsSpeaking(true);
+    const speechLocale = resolveSpeechLocale(text, voiceLanguage);
     try {
       // Prefer cinematic Gemini TTS when a server-side key is configured.
-      const speechLocale = resolveSpeechLocale(text, voiceLanguage);
       const data = await apiRequest('/api/tts', { text, gender, role, language: voiceLanguage, languageName: VOICE_LANGUAGES.find(([name, code]) => code === speechLocale)?.[0] || 'Auto-detect' }, AbortSignal.timeout(22000));
       if (typeof data.audioBase64 !== 'string' || data.audioBase64.length < 100) {
         throw new Error('Gemini TTS returned an empty or invalid audio payload.');
