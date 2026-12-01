@@ -410,7 +410,7 @@ export default function NoirStory() {
 
     try {
       const requestBody = sessionId
-        ? { sessionId, message: userText.trim(), evidenceId: evidence?.id || null, language: voiceLanguage }
+        ? { sessionId, message: userText.trim(), evidenceId: evidence?.id || null, language: voiceLanguage, languageName: VOICE_LANGUAGES.find(([name, code]) => code === voiceLanguage)?.[0] || 'Auto-detect' }
         : {
             caseData: {
               title: currentCase.title,
@@ -427,7 +427,8 @@ export default function NoirStory() {
               presentedEvidenceIds: evidence ? [...new Set([...presentedEvidenceIds, evidence.id])] : presentedEvidenceIds
             },
             history: updatedHistory,
-            language: voiceLanguage
+            language: voiceLanguage,
+            languageName: VOICE_LANGUAGES.find(([name, code]) => code === voiceLanguage)?.[0] || 'Auto-detect'
           };
       const result = await apiRequest('/api/interrogate', requestBody, controller.signal);
 
