@@ -838,8 +838,8 @@ export default function NoirStory() {
                 disabled={isLoading || isLiveMode}
               >{isListening && !isLiveMode ? <MicOff size={17} /> : <Mic size={17} />}</button>
               {!isLiveMode && <button className="gold-button" type="submit" disabled={isLoading || !customInput.trim()}><Send size={15} /> Ask</button>}
-            </form>
             {audioConsentAccepted && <button className="case-file-link" type="button" onClick={() => { stopVoiceInput(); stopAudio(); liveModeRef.current = false; setIsLiveMode(false); audioConsentRef.current = false; localStorage.removeItem('bln_audio_consent_v1'); setAudioConsentAccepted(false); }}>REVOKE MICROPHONE CONSENT</button>}
+            </form>
           ) : (
             <section className={`case-completion ${gameState}`} aria-live="polite">
               <div className="completion-eyebrow">{caseStatus === 'closed' ? 'CASE FINISHED · ARCHIVED' : gameState === 'success' ? 'CONFESSION SECURED · CASE STILL OPEN' : 'INTERROGATION ENDED · CASE STILL OPEN'}</div>
