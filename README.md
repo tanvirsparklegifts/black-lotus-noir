@@ -1,5 +1,13 @@
 # BLACK LOTUS — NOIR
 
+<p align="center">
+  <img src="https://tanvirsparklegifts.github.io/assets/black-lotus-logo.svg" alt="BLACK LOTUS logo" width="150">
+</p>
+
+<p align="center">
+  <a href="https://tanvirsparklegifts.github.io/">EliteAxis Global portfolio</a> · <a href="https://github.com/tanvirsparklegifts">GitHub profile</a>
+</p>
+
 **An AI-powered interactive noir mystery experience.**
 
 <details>
