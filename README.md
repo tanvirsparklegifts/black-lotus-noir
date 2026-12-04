@@ -72,9 +72,9 @@ Without a Gemini key, the app supplies deterministic demo cases and scripted int
 
 ## Known limitations before production
 
-- Email magic-link authentication is implemented. Active game sessions and limited dialogue history carry a seven-day expiry timestamp; expiry blocks API access. The scheduled physical-deletion migration (`202612040001_seven_day_session_retention.sql`) is applied to the Supabase project. The `noir-purge-expired-sessions` hourly cron job exists and its recorded runs succeeded; a controlled expired-row deletion test is still pending. Local archives, preferences, and access/refresh tokens remain in browser storage. Self-service export/deletion, dedicated cloud-save slots, and cross-device recovery are not yet complete.
+- Email magic-link authentication is implemented. Active game sessions and limited dialogue history carry a seven-day expiry timestamp; expiry blocks API access. The scheduled physical-deletion migration (`202612040001_seven_day_session_retention.sql`) is applied to the Supabase project. The `noir-purge-expired-sessions` hourly cron job exists and its recorded runs succeeded; a controlled expired-row deletion test is still pending. A second database hardening migration enables RLS on the private API-secret table and removes a duplicate session-expiry index. Local archives, preferences, and access/refresh tokens remain in browser storage. Self-service export/deletion, dedicated cloud-save slots, and cross-device recovery are not yet complete.
 - Server-authoritative session logic is implemented. The user has confirmed login/logout/re-login and same-account case restoration. CI still skips authenticated session/TTS tests because it has no dedicated QA access token; forged-evidence rejection, cross-user isolation, expiry, concurrency and replay handling still need live authenticated verification.
-- Add stronger abuse controls and complete privacy/data-retention review before public launch.
+- Three SECURITY DEFINER session RPCs remain executable by the authenticated role and require a privilege review; leaked-password protection also remains disabled. Add stronger abuse controls and complete privacy/data-retention review before public launch.
 - Free hosting tiers may sleep, impose quotas, or change terms; permanent zero-cost operation is not guaranteed.
 
 ## Roadmap
