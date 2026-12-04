@@ -19,7 +19,7 @@
 - RPC functions run as SECURITY DEFINER with a fixed search path, authenticated-user checks, and an additional server-only secret.
 - The server secret is stored in the private database schema and Render environment only.
 - The browser stores access/refresh tokens and a local archive in local storage; this remains a security-review item.
-- Session expiry is seven days. The API rejects expired sessions, but scheduled physical deletion is not implemented.
+- Session expiry is seven days. The API rejects expired sessions. The hourly physical-deletion cron job is deployed and has successful recorded runs; controlled deletion verification remains open.
 - `game_saves` exists but has no dedicated save-slot API.
 
 ## Verified and unverified
