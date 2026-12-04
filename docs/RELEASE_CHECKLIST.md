@@ -47,6 +47,9 @@
 - [x] Commit Supabase migration for hourly physical deletion of expired session rows (`202612040001_seven_day_session_retention.sql`).
 - [x] Apply migration to live Supabase project; verify the `noir-purge-expired-sessions` hourly job exists and has successful recorded runs.
 - [ ] Run a controlled expired-row deletion test. Cron execution is verified, but actual deletion of an expired test row has not yet been demonstrated.
+- [x] Enable RLS on `private.noir_api_secrets` and remove duplicate `game_sessions_expiry_idx` through migration `20261204184442_harden_noir_secrets_and_expiry_index.sql`.
+- [ ] Review the three `public.noir_*` SECURITY DEFINER RPCs still executable by `authenticated`.
+- [ ] Enable Supabase leaked-password protection.
 - [ ] Implement account export/deletion and cloud-save slot API; `game_saves` exists but currently has no rows or application endpoint.
 - [ ] Confirm launch budget, provider limits, and free-tier cold-start behavior.
 
