@@ -44,7 +44,8 @@
 - [x] Add Gemini 3.8 Flash TTS Interactions API integration and 132-language selector.
 - [ ] Test AI provider failure, quota exhaustion, invalid output, and real TTS playback in authenticated browser sessions across representative languages and male/female voice settings.
 - [ ] Extend scripted offline dialogue fallback beyond English and Bangla.
-- [ ] Implement scheduled physical deletion of expired session rows; seven-day expiry currently blocks access but does not delete database records.
+- [x] Commit Supabase migration for hourly physical deletion of expired session rows (`202612040001_seven_day_session_retention.sql`).
+- [ ] Apply that migration to the live Supabase project; verify the `noir-purge-expired-sessions` job exists and run an authenticated/controlled expiry-deletion test. Until then, physical deletion is not verified in production.
 - [ ] Implement account export/deletion and cloud-save slot API; `game_saves` exists but currently has no rows or application endpoint.
 - [ ] Confirm launch budget, provider limits, and free-tier cold-start behavior.
 
