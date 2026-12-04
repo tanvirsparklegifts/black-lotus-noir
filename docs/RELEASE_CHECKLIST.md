@@ -45,7 +45,8 @@
 - [ ] Test AI provider failure, quota exhaustion, invalid output, and real TTS playback in authenticated browser sessions across representative languages and male/female voice settings.
 - [ ] Extend scripted offline dialogue fallback beyond English and Bangla.
 - [x] Commit Supabase migration for hourly physical deletion of expired session rows (`202612040001_seven_day_session_retention.sql`).
-- [ ] Apply that migration to the live Supabase project; verify the `noir-purge-expired-sessions` job exists and run an authenticated/controlled expiry-deletion test. Until then, physical deletion is not verified in production.
+- [x] Apply migration to live Supabase project; verify the `noir-purge-expired-sessions` hourly job exists and has successful recorded runs.
+- [ ] Run a controlled expired-row deletion test. Cron execution is verified, but actual deletion of an expired test row has not yet been demonstrated.
 - [ ] Implement account export/deletion and cloud-save slot API; `game_saves` exists but currently has no rows or application endpoint.
 - [ ] Confirm launch budget, provider limits, and free-tier cold-start behavior.
 
