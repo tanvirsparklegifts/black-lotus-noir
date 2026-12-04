@@ -71,3 +71,13 @@ Poll GitHub Actions and Render for the latest `main` commit, verify the new depl
 - The migration defines an hourly `pg_cron` cleanup job and updates the session RPCs to enforce a maximum seven-day expiry.
 - **Not verified:** the migration has not been confirmed applied to the live Supabase project; the existence and execution of `noir-purge-expired-sessions` must be checked in the database before claiming physical deletion is active.
 - Remaining release gates still include authenticated ownership/concurrency/replay tests, real TTS playback QA, complete case playtests, account export/deletion, legal/privacy review, and operational monitoring.
+
+
+## Live Supabase verification — 5 December 2026
+
+- Project `jirkyzdomvilmblkqmvu` is `ACTIVE_HEALTHY`.
+- Migration history includes `20261204071143 / 202612040001_seven_day_session_retention`.
+- `pg_cron` is installed in `pg_catalog`; job `noir-purge-expired-sessions` exists on schedule `15 * * * *`.
+- Latest three recorded cron runs succeeded. The current table check returned 10 sessions and 0 expired rows; a controlled expired-row deletion test is still pending.
+- `private.noir_api_secrets` has RLS disabled, but the audit query showed no schema USAGE or table SELECT privilege for `anon` or `authenticated`. Supabase still reports an RLS-disabled advisory; do not mark the security audit clean until defense-in-depth treatment is decided.
+- Duplicate expiry indexes exist: `game_sessions_expiry_idx` and `game_sessions_expires_at_idx`. One should be removed through a tracked migration after review.
