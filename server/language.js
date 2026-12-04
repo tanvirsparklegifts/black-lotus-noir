@@ -12,10 +12,9 @@ export function detectLanguage(text = '') {
     else if (/[A-Za-z]/.test(char)) latin += 1;
   }
 
-  // Prefer the dominant writing system for mixed Bangla-English messages.
+  // For mixed scripts, use the dominant writing system.
   // A Bangla tie is resolved as Bangla; punctuation and spaces do not count.
-  if (bangla > 0 && bangla >= latin) return 'bn';
-  if (latin > 0) return 'en';
+  if (bangla > 0) return bangla >= latin ? 'bn' : 'en';
 
   // Detect Bangla written in Latin letters (Banglish), e.g. "Jante chai koi cila".
   const tokens = value.toLowerCase().match(/[a-z]+/g) || [];
