@@ -6,11 +6,15 @@ export function detectLanguage(text = '') {
   const value = String(text);
   let bangla = 0;
   let latin = 0;
+
   for (const char of value) {
-    if (/[\\u0980-\\u09FF]/u.test(char)) bangla += 1;
+    if (/[\u0980-\u09FF]/u.test(char)) bangla += 1;
     else if (/[A-Za-z]/.test(char)) latin += 1;
   }
-  if (bangla > 0) return 'bn';
+
+  // For mixed scripts, use the dominant writing system.
+  // A Bangla tie is resolved as Bangla; punctuation and spaces do not count.
+  if (bangla > 0) return bangla >= latin ? 'bn' : 'en';
 
   // Detect Bangla written in Latin letters (Banglish), e.g. "Jante chai koi cila".
   const tokens = value.toLowerCase().match(/[a-z]+/g) || [];
@@ -28,7 +32,8 @@ export function detectLanguage(text = '') {
   ]);
   const transliterationScore = tokens.reduce((score, token) => score + (banglishWords.has(token) ? 1 : 0), 0);
   if (transliterationScore >= 1) return 'bn';
-  return latin > 0 ? 'en' : 'en';
+
+  return 'en';
 }
 
 export function resolveLanguage(text = '', requested = 'auto') {
