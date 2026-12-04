@@ -62,3 +62,12 @@ The latest TTS/language code revision is live on Render and CI run #237 passed. 
 ## Next execution step
 
 Poll GitHub Actions and Render for the latest `main` commit, verify the new deployment, then perform signed-in real TTS playback QA. Preserve the user-confirmed login checkpoint; do not repeat it without a regression.
+
+
+## Repository audit update — 5 December 2026
+
+- Latest repository commit observed: `f45fd59a966e28fb1f223a4cb500d14e4c7d07b0` — adds a seven-day session-retention migration.
+- GitHub Actions run for that commit: BLACK LOTUS CI completed successfully.
+- The migration defines an hourly `pg_cron` cleanup job and updates the session RPCs to enforce a maximum seven-day expiry.
+- **Not verified:** the migration has not been confirmed applied to the live Supabase project; the existence and execution of `noir-purge-expired-sessions` must be checked in the database before claiming physical deletion is active.
+- Remaining release gates still include authenticated ownership/concurrency/replay tests, real TTS playback QA, complete case playtests, account export/deletion, legal/privacy review, and operational monitoring.
