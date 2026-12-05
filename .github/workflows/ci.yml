@@ -30,8 +30,12 @@ jobs:
         env:
           BASE_URL: https://black-lotus-noir.onrender.com
       - name: Authenticated live security and Bangla TTS smoke
-        if: ${{ env.NOIR_QA_ACCESS_TOKEN_A != '' && env.NOIR_QA_ACCESS_TOKEN_B != '' }}
-        run: node scripts/authenticated-live-smoke.mjs
+        run: |
+          if [ -z "${NOIR_QA_ACCESS_TOKEN_A:-}" ] || [ -z "${NOIR_QA_ACCESS_TOKEN_B:-}" ]; then
+            echo "::notice::Authenticated live checks skipped; configure both dedicated QA token secrets."
+          else
+            node scripts/authenticated-live-smoke.mjs
+          fi
         env:
           BASE_URL: https://black-lotus-noir.onrender.com
           NOIR_QA_ACCESS_TOKEN_A: ${{ secrets.NOIR_QA_ACCESS_TOKEN_A }}
