@@ -27,9 +27,12 @@
 
 ## Launch blockers — not yet verified or implemented
 
-- [ ] Pass authenticated live API tests for session create/resume, hidden-truth redaction, forged-evidence rejection, progression persistence, cross-user isolation, expiry, concurrency, and replay resistance. Current CI intentionally skips these because no dedicated QA access token is configured.
-- [ ] Add a dedicated authenticated QA token workflow without committing or exposing credentials.
+- [ ] Pass authenticated live API tests for session create/resume, hidden-truth redaction, forged-evidence rejection, progression persistence, and cross-user isolation. An opt-in runner is now present; CI skips it until two dedicated QA access-token secrets are configured.
+- [ ] Verify expiry and stale/concurrent turn handling, and implement/test request replay or idempotency protection. These are not covered by the current runner.
+- [x] Add an opt-in authenticated live QA runner and CI step. It requires two dedicated QA access-token secrets and never stores credentials in the repository.
+- [ ] Configure the two dedicated QA token secrets and obtain a successful authenticated live run. See [AUTHENTICATED_QA.md](AUTHENTICATED_QA.md).
 - [ ] Run full gameplay QA for the starter case and both fallback cases using [PLAYTEST_GUIDE.md](PLAYTEST_GUIDE.md): clue unlock, evidence presentation, confession gate, fail state, replay, and browser refresh.
+- [x] Add automated checks that Bangla TTS returns a valid WAV container for both configured voice choices (execution requires the authenticated QA secrets).
 - [ ] Test real TTS playback in authenticated browser sessions across representative languages and male/female voice settings; specifically verify Bangla on Android and record latency.
 - [ ] Test AI provider failure, quota exhaustion, invalid output, and fallback behavior.
 - [ ] Extend scripted offline dialogue fallback beyond English and Bangla.
