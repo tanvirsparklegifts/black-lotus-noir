@@ -29,6 +29,13 @@ jobs:
         run: node scripts/live-smoke.mjs
         env:
           BASE_URL: https://black-lotus-noir.onrender.com
+      - name: Authenticated live security and Bangla TTS smoke
+        if: ${{ secrets.NOIR_QA_ACCESS_TOKEN_A != '' && secrets.NOIR_QA_ACCESS_TOKEN_B != '' }}
+        run: node scripts/authenticated-live-smoke.mjs
+        env:
+          BASE_URL: https://black-lotus-noir.onrender.com
+          NOIR_QA_ACCESS_TOKEN_A: ${{ secrets.NOIR_QA_ACCESS_TOKEN_A }}
+          NOIR_QA_ACCESS_TOKEN_B: ${{ secrets.NOIR_QA_ACCESS_TOKEN_B }}
       - name: Install Playwright browser
         if: always()
         run: |
